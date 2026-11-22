@@ -1,0 +1,40 @@
+appId: id.kumpulke.app
+---
+# Flow 4: Pengujian End-to-End Menyeluruh untuk Presentasi Live Demo
+- launchApp
+# 1. Masuk
+- tapOn:
+    id: "input-email"
+- inputText: "budi.santoso@gmail.com"
+- tapOn:
+    id: "input-password"
+- inputText: "password123"
+- tapOn:
+    id: "btn-login"
+
+# 2. Verifikasi 4 Tab Bottom Navigation
+- assertVisible:
+    id: "tab-target"
+- tapOn:
+    id: "tab-history"
+- assertVisible: "Riwayat Tabungan"
+- tapOn:
+    id: "tab-analytics"
+- assertVisible: "Analisis Tabungan"
+- tapOn:
+    id: "tab-profile"
+- assertVisible: "Profil & Pengaturan"
+- tapOn:
+    id: "tab-target"
+
+# 3. Buka Detail & Catat Setoran
+- tapOn:
+    id: "card-goal-0"
+- tapOn:
+    id: "btn-open-deposit"
+- tapOn:
+    id: "chip-quick-500k"
+- tapOn:
+    id: "btn-submit-saving"
+- assertVisible: "Riwayat Tabungan"
+

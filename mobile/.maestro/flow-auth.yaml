@@ -1,0 +1,16 @@
+appId: id.kumpulke.app
+---
+# Flow 1: Registrasi dan Login Pengguna
+- launchApp
+- assertVisible: "Masuk ke Akun Anda"
+- tapOn:
+    id: "input-email"
+- inputText: "budi.santoso@gmail.com"
+- tapOn:
+    id: "input-password"
+- inputText: "password123"
+- tapOn:
+    id: "btn-login"
+- assertVisible:
+    id: "tab-target"
+

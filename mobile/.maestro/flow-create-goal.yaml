@@ -1,0 +1,19 @@
+appId: id.kumpulke.app
+---
+# Flow 2: Pembuatan Target Tabungan Baru dengan Upload Foto
+- launchApp
+- tapOn:
+    id: "fab-tambah-target"
+- assertVisible: "Tambah Target Baru"
+- tapOn:
+    id: "input-goal-title"
+- inputText: "PlayStation 5 Disc Edition"
+- tapOn:
+    id: "input-goal-target"
+- inputText: "20000000"
+- tapOn:
+    id: "chip-category-gadget"
+- tapOn:
+    id: "btn-save-goal"
+- assertVisible: "PlayStation 5 Disc Edition"
+

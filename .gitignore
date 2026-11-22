@@ -1,0 +1,23 @@
+# Dependencies
+node_modules/
+mobile/node_modules/
+
+# Environment files
+.env
+.env*.local
+mobile/.env
+mobile/.env*.local
+
+# Expo & build outputs
+.expo/
+mobile/.expo/
+dist/
+web-build/
+
+# Native folders
+mobile/ios/
+mobile/android/
+
+# OS files
+.DS_Store
+Thumbs.db
