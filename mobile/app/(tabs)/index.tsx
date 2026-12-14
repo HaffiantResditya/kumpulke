@@ -10,6 +10,7 @@ import {
   Image,
 } from 'react-native';
 import { useRouter } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Plus, Sparkles, Eye, EyeOff } from 'lucide-react-native';
 import { COLORS, SHADOWS } from '../../src/constants/theme';
 import { formatRupiah } from '../../src/utils/formatRupiah';
@@ -21,6 +22,7 @@ import { ProgressBar } from '../../src/components/ProgressBar';
 
 export default function HomeScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { user, initialize } = useAuthStore();
   const { goals, isLoading, activeFilter, setActiveFilter, fetchGoals } = useGoalStore();
   const { hideBalance, toggleHideBalance } = usePreferenceStore();
@@ -57,13 +59,16 @@ export default function HomeScreen() {
       >
         {/* Header Sapaan */}
         <View style={styles.topBar}>
-          <View>
-            <Text style={styles.greeting}>Halo, {displayName} 👋</Text>
+          <View style={styles.greetingContainer}>
+            <Text style={styles.greeting}>
+              Halo, {displayName} 👋
+            </Text>
             <Text style={styles.subGreeting}>Wujudkan target tabungan impianmu</Text>
           </View>
           <TouchableOpacity
-            style={styles.avatarBtn}
+            style={[styles.avatarBtn, SHADOWS.card]}
             onPress={() => router.push('/(tabs)/profile')}
+            activeOpacity={0.8}
           >
             <Text style={styles.avatarText}>
               {displayName.charAt(0).toUpperCase()}
@@ -102,7 +107,12 @@ export default function HomeScreen() {
           </View>
 
           <View style={styles.progressBarWrapper}>
-            <ProgressBar percentage={totalProgress} height={9} />
+            <ProgressBar
+              percentage={totalProgress}
+              height={9}
+              fillColor="#FBBF24"
+              trackColor="rgba(255, 255, 255, 0.28)"
+            />
           </View>
 
           <View style={styles.statsBadgesRow}>
@@ -172,7 +182,11 @@ export default function HomeScreen() {
       {/* Floating Action Button (+) */}
       <TouchableOpacity
         testID="fab-tambah-target"
-        style={[styles.fab, SHADOWS.cardHover]}
+        style={[
+          styles.fab,
+          SHADOWS.cardHover,
+          { bottom: Math.max(insets.bottom, 12) + 106 },
+        ]}
         onPress={() => router.push('/goals/create')}
         activeOpacity={0.85}
       >
@@ -190,18 +204,24 @@ const styles = StyleSheet.create({
   scrollContent: {
     padding: 20,
     paddingTop: 54,
-    paddingBottom: 90,
+    paddingBottom: 190,
   },
   topBar: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: 20,
+    gap: 12,
+  },
+  greetingContainer: {
+    flex: 1,
+    minWidth: 0,
   },
   greeting: {
-    fontSize: 20,
+    fontSize: 18,
     fontWeight: '800',
     color: COLORS.textPrimary,
+    lineHeight: 24,
   },
   subGreeting: {
     fontSize: 12,
@@ -209,14 +229,15 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   avatarBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: 42,
+    height: 42,
+    borderRadius: 21,
     backgroundColor: COLORS.primarySoft,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1.5,
-    borderColor: COLORS.primaryTint,
+    borderColor: COLORS.primary,
+    flexShrink: 0,
   },
   avatarText: {
     fontSize: 16,
@@ -344,13 +365,14 @@ const styles = StyleSheet.create({
   },
   fab: {
     position: 'absolute',
-    bottom: 24,
+    bottom: 118,
     right: 20,
-    width: 58,
-    height: 58,
-    borderRadius: 29,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
     backgroundColor: COLORS.primary,
     alignItems: 'center',
     justifyContent: 'center',
+    elevation: 8,
   },
 });

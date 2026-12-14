@@ -18,13 +18,16 @@ import {
   Calendar,
   CheckCircle2,
   PieChart,
+  Send,
 } from 'lucide-react-native';
 import { COLORS, SHADOWS } from '../../src/constants/theme';
 import { formatRupiah } from '../../src/utils/formatRupiah';
 import { useGoalStore } from '../../src/store/useGoalStore';
+import { useAuthStore } from '../../src/store/useAuthStore';
 import { usePreferenceStore } from '../../src/store/usePreferenceStore';
 import { transactionService } from '../../src/services/transactionService';
 import { SavingLog } from '../../src/types/transaction';
+import { buildAnalyticsRecapMessage, openWhatsAppMessage } from '../../src/utils/whatsappHelper';
 
 type PeriodFilter = '1 Bulan' | '3 Bulan' | '6 Bulan' | 'Semua';
 const PERIOD_CHIPS: PeriodFilter[] = ['1 Bulan', '3 Bulan', '6 Bulan', 'Semua'];
@@ -40,6 +43,7 @@ const CATEGORY_COLORS: Record<string, string> = {
 
 export default function AnalyticsScreen() {
   const { goals, fetchGoals } = useGoalStore();
+  const { user } = useAuthStore();
   const { hideBalance } = usePreferenceStore();
   const [selectedPeriod, setSelectedPeriod] = useState<PeriodFilter>('6 Bulan');
   const [categoryViewMode, setCategoryViewMode] = useState<'progress' | 'allocation'>('progress');
@@ -474,6 +478,27 @@ export default function AnalyticsScreen() {
                 )}. Menabung rutin secara bertahap setiap minggu akan membantu mencapai target sebelum tenggat waktu.`
               : 'Semua target impian Anda telah selesai atau belum dibuat. Rencanakan target impian baru Anda sekarang!'}
           </Text>
+
+          <TouchableOpacity
+            style={styles.waRecapBtn}
+            onPress={() => {
+              const msg = buildAnalyticsRecapMessage({
+                userName: user?.name,
+                period: selectedPeriod,
+                totalDeposit,
+                totalWithdraw,
+                totalSaved: totalAllCurrent,
+                totalTarget: totalAllTarget,
+                activeCount: activeGoalsCount,
+                completedCount: completedGoalsCount,
+              });
+              openWhatsAppMessage(msg, user?.phoneNumber);
+            }}
+            activeOpacity={0.8}
+          >
+            <Send size={15} color="#FFFFFF" style={{ marginRight: 8 }} />
+            <Text style={styles.waRecapBtnText}>Kirim Rekap Analisis ke WhatsApp</Text>
+          </TouchableOpacity>
         </View>
       </ScrollView>
     </View>
@@ -488,7 +513,7 @@ const styles = StyleSheet.create({
   scrollContent: {
     padding: 20,
     paddingTop: 54,
-    paddingBottom: 40,
+    paddingBottom: 115,
   },
   pageTitle: {
     fontSize: 22,
@@ -847,5 +872,19 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: '#065F46',
     lineHeight: 18,
+  },
+  waRecapBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: COLORS.primary,
+    borderRadius: 12,
+    paddingVertical: 11,
+    marginTop: 14,
+  },
+  waRecapBtnText: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: '700',
   },
 });

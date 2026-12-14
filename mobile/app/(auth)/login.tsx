@@ -27,10 +27,14 @@ export default function LoginScreen() {
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const handleLogin = async () => {
+    setErrorMessage(null);
     if (!email.trim() || !password) {
-      Alert.alert('Perhatian', 'Harap isi email dan kata sandi Anda.');
+      const msg = 'Harap isi email dan kata sandi Anda.';
+      setErrorMessage(msg);
+      if (Platform.OS !== 'web') Alert.alert('Perhatian', msg);
       return;
     }
 
@@ -41,7 +45,14 @@ export default function LoginScreen() {
       setUser(user);
       router.replace('/(tabs)');
     } catch (err: any) {
-      Alert.alert('Gagal Masuk', err.message || 'Email atau kata sandi salah.');
+      const rawMsg = err?.message || 'Email atau kata sandi salah.';
+      const msg =
+        rawMsg.toLowerCase().includes('failed to fetch') ||
+        rawMsg.toLowerCase().includes('network request failed')
+          ? 'Tidak dapat terhubung ke server Supabase. Pastikan proyek Supabase aktif (tidak di-pause) dan koneksi internet normal.'
+          : rawMsg;
+      setErrorMessage(msg);
+      if (Platform.OS !== 'web') Alert.alert('Gagal Masuk', msg);
     } finally {
       setIsLoading(false);
     }
@@ -68,6 +79,12 @@ export default function LoginScreen() {
         <View style={styles.formCard}>
           <Text style={styles.formTitle}>Masuk ke Akun Anda</Text>
           <Text style={styles.formSubtitle}>Masukkan email dan kata sandi yang terdaftar</Text>
+
+          {errorMessage ? (
+            <View style={{ backgroundColor: '#FEF2F2', borderColor: '#FECACA', borderWidth: 1, borderRadius: 10, padding: 12, marginBottom: 14 }}>
+              <Text style={{ color: '#DC2626', fontSize: 12, fontWeight: '600', lineHeight: 18 }}>{errorMessage}</Text>
+            </View>
+          ) : null}
 
           <Text style={styles.fieldLabel}>Email</Text>
           <View style={styles.inputWrapper}>

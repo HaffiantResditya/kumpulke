@@ -29,20 +29,28 @@ export default function RegisterScreen() {
   const [showPassword, setShowPassword] = useState(false);
   const [agreeTerms, setAgreeTerms] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const handleRegister = async () => {
+    setErrorMessage(null);
     if (!name.trim() || !email.trim() || !password) {
-      Alert.alert('Perhatian', 'Nama, email, dan kata sandi wajib diisi.');
+      const msg = 'Nama, email, dan kata sandi wajib diisi.';
+      setErrorMessage(msg);
+      if (Platform.OS !== 'web') Alert.alert('Perhatian', msg);
       return;
     }
 
     if (password.length < 6) {
-      Alert.alert('Perhatian', 'Kata sandi minimal 6 karakter.');
+      const msg = 'Kata sandi minimal 6 karakter.';
+      setErrorMessage(msg);
+      if (Platform.OS !== 'web') Alert.alert('Perhatian', msg);
       return;
     }
 
     if (!agreeTerms) {
-      Alert.alert('Persetujuan', 'Harap menyetujui syarat & ketentuan aplikasi.');
+      const msg = 'Harap menyetujui syarat & ketentuan aplikasi.';
+      setErrorMessage(msg);
+      if (Platform.OS !== 'web') Alert.alert('Persetujuan', msg);
       return;
     }
 
@@ -68,11 +76,22 @@ export default function RegisterScreen() {
           createdAt: new Date().toISOString(),
         });
       }
-      Alert.alert('Pendaftaran Berhasil', 'Akun Kumpulke Anda berhasil dibuat!', [
-        { text: 'Mulai Menabung', onPress: () => router.replace('/(tabs)') },
-      ]);
+      if (Platform.OS === 'web') {
+        router.replace('/(tabs)');
+      } else {
+        Alert.alert('Pendaftaran Berhasil', 'Akun Kumpulke Anda berhasil dibuat!', [
+          { text: 'Mulai Menabung', onPress: () => router.replace('/(tabs)') },
+        ]);
+      }
     } catch (err: any) {
-      Alert.alert('Gagal Mendaftar', err.message || 'Terjadi kesalahan saat pendaftaran.');
+      const rawMsg = err?.message || 'Terjadi kesalahan saat pendaftaran.';
+      const msg =
+        rawMsg.toLowerCase().includes('failed to fetch') ||
+        rawMsg.toLowerCase().includes('network request failed')
+          ? 'Tidak dapat terhubung ke server Supabase. Pastikan proyek Supabase aktif (tidak di-pause) dan koneksi internet normal.'
+          : rawMsg;
+      setErrorMessage(msg);
+      if (Platform.OS !== 'web') Alert.alert('Gagal Mendaftar', msg);
     } finally {
       setIsLoading(false);
     }
@@ -99,6 +118,12 @@ export default function RegisterScreen() {
         <View style={styles.formCard}>
           <Text style={styles.formTitle}>Daftar Akun Baru</Text>
           <Text style={styles.formSubtitle}>Catat target tabungan, kelola impian, dan capai tujuan finansialmu</Text>
+
+          {errorMessage ? (
+            <View style={{ backgroundColor: '#FEF2F2', borderColor: '#FECACA', borderWidth: 1, borderRadius: 10, padding: 12, marginBottom: 14 }}>
+              <Text style={{ color: '#DC2626', fontSize: 12, fontWeight: '600', lineHeight: 18 }}>{errorMessage}</Text>
+            </View>
+          ) : null}
 
           <Text style={styles.fieldLabel}>Nama Lengkap</Text>
           <View style={styles.inputWrapper}>

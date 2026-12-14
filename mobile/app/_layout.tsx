@@ -1,8 +1,8 @@
 import React, { useEffect } from 'react';
-import { Stack, useRouter, useSegments } from 'expo-router';
+import { Stack, useRouter, useSegments, useRootNavigationState } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useAuthStore } from '../src/store/useAuthStore';
-import { View, ActivityIndicator } from 'react-native';
+import { View, ActivityIndicator, StyleSheet } from 'react-native';
 import { COLORS } from '../src/constants/theme';
 import { supabase } from '../src/lib/supabase';
 
@@ -10,6 +10,7 @@ export default function RootLayout() {
   const { initialize, isLoading, isAuthenticated, setUser } = useAuthStore();
   const segments = useSegments();
   const router = useRouter();
+  const navigationState = useRootNavigationState();
 
   useEffect(() => {
     initialize();
@@ -42,7 +43,7 @@ export default function RootLayout() {
 
   // Auth Gate: Jika belum login, arahkan ke layar Login
   useEffect(() => {
-    if (isLoading) return;
+    if (isLoading || !navigationState?.key) return;
 
     const inAuthGroup = segments[0] === '(auth)';
 
@@ -51,18 +52,10 @@ export default function RootLayout() {
     } else if (isAuthenticated && inAuthGroup) {
       router.replace('/(tabs)');
     }
-  }, [isAuthenticated, isLoading, segments]);
-
-  if (isLoading) {
-    return (
-      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: COLORS.background }}>
-        <ActivityIndicator size="large" color={COLORS.primary} />
-      </View>
-    );
-  }
+  }, [isAuthenticated, isLoading, segments, navigationState?.key]);
 
   return (
-    <>
+    <View style={{ flex: 1, backgroundColor: COLORS.background }}>
       <StatusBar style="dark" />
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="(auth)" options={{ headerShown: false }} />
@@ -95,6 +88,16 @@ export default function RootLayout() {
           }}
         />
       </Stack>
-    </>
+      {isLoading && (
+        <View
+          style={[
+            StyleSheet.absoluteFill,
+            { justifyContent: 'center', alignItems: 'center', backgroundColor: COLORS.background },
+          ]}
+        >
+          <ActivityIndicator size="large" color={COLORS.primary} />
+        </View>
+      )}
+    </View>
   );
 }

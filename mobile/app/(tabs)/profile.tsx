@@ -29,12 +29,14 @@ import {
   Sparkles,
   Lock,
   Wallet,
+  MessageCircle,
 } from 'lucide-react-native';
 import { COLORS, SHADOWS } from '../../src/constants/theme';
 import { useAuthStore } from '../../src/store/useAuthStore';
 import { useGoalStore } from '../../src/store/useGoalStore';
 import { usePreferenceStore } from '../../src/store/usePreferenceStore';
 import { formatRupiah } from '../../src/utils/formatRupiah';
+import { buildReminderMessage, normalizeIndonesianPhone, openWhatsAppMessage } from '../../src/utils/whatsappHelper';
 
 export default function ProfileScreen() {
   const router = useRouter();
@@ -115,11 +117,6 @@ export default function ProfileScreen() {
           {user?.phoneNumber ? (
             <Text style={styles.userPhone}>{user.phoneNumber}</Text>
           ) : null}
-
-          <View style={styles.verifiedBadge}>
-            <Shield size={13} color="#059669" style={{ marginRight: 4 }} />
-            <Text style={styles.verifiedText}>Akun Terverifikasi Supabase</Text>
-          </View>
 
           <TouchableOpacity
             style={styles.editProfileBtn}
@@ -300,6 +297,25 @@ export default function ProfileScreen() {
               thumbColor={reminderEnabled ? COLORS.primary : '#FFFFFF'}
             />
           </View>
+
+          {reminderEnabled && (
+            <TouchableOpacity
+              style={styles.waReminderBtn}
+              onPress={() => {
+                const activeList = goals.filter((g) => g.status === 'active');
+                const msg = buildReminderMessage(user?.name, activeList);
+                openWhatsAppMessage(msg, user?.phoneNumber);
+              }}
+              activeOpacity={0.8}
+            >
+              <MessageCircle size={15} color="#15803D" style={{ marginRight: 8 }} />
+              <Text style={styles.waReminderText}>
+                {normalizeIndonesianPhone(user?.phoneNumber)
+                  ? 'Kirim Pengingat ke WhatsApp Saya'
+                  : 'Kirim Pengingat via WhatsApp'}
+              </Text>
+            </TouchableOpacity>
+          )}
         </View>
 
         {/* Keamanan & Pusat Bantuan */}
@@ -501,7 +517,7 @@ const styles = StyleSheet.create({
   scrollContent: {
     padding: 20,
     paddingTop: 54,
-    paddingBottom: 40,
+    paddingBottom: 115,
   },
   pageTitle: {
     fontSize: 22,
@@ -715,6 +731,22 @@ const styles = StyleSheet.create({
     height: 1,
     backgroundColor: '#F1F5F9',
     marginVertical: 12,
+  },
+  waReminderBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#F0FDF4',
+    borderWidth: 1,
+    borderColor: '#86EFAC',
+    borderRadius: 12,
+    paddingVertical: 10,
+    marginTop: 12,
+  },
+  waReminderText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#15803D',
   },
   menuRow: {
     flexDirection: 'row',

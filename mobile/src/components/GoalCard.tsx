@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
-import { Image } from 'expo-image';
+import React, { useState, useEffect } from 'react';
+import { View, Text, TouchableOpacity, StyleSheet, Platform, Image as RNImage } from 'react-native';
+import { Image as ExpoImage } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { Gamepad2, Car, Plane, ShieldAlert, Laptop, Sparkles, ChevronRight } from 'lucide-react-native';
 import { Goal } from '../types/goal';
@@ -29,6 +29,10 @@ export const GoalCard: React.FC<GoalCardProps> = ({ goal, index }) => {
   const [imageError, setImageError] = useState(false);
   const { hideBalance } = usePreferenceStore();
 
+  useEffect(() => {
+    setImageError(false);
+  }, [goal.imageUrl]);
+
   const IconComponent = CategoryIconMap[goal.category] || Sparkles;
   const estimate = calculateSavingEstimate(
     goal.targetAmount,
@@ -49,13 +53,22 @@ export const GoalCard: React.FC<GoalCardProps> = ({ goal, index }) => {
       <View style={styles.header}>
         <View style={styles.iconAndTitle}>
           {showImage ? (
-            <Image
-              source={{ uri: goal.imageUrl! }}
-              style={styles.thumbnail}
-              contentFit="cover"
-              transition={200}
-              onError={() => setImageError(true)}
-            />
+            Platform.OS === 'web' ? (
+              <RNImage
+                source={{ uri: goal.imageUrl! }}
+                style={styles.thumbnail}
+                resizeMode="cover"
+                onError={() => setImageError(true)}
+              />
+            ) : (
+              <ExpoImage
+                source={{ uri: goal.imageUrl! }}
+                style={styles.thumbnail}
+                contentFit="cover"
+                transition={200}
+                onError={() => setImageError(true)}
+              />
+            )
           ) : (
             <View style={styles.iconWrapper}>
               <IconComponent size={22} color={COLORS.primary} />

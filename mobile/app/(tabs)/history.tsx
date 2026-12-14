@@ -136,7 +136,7 @@ const styles = StyleSheet.create({
   scrollContent: {
     padding: 20,
     paddingTop: 54,
-    paddingBottom: 40,
+    paddingBottom: 115,
   },
   pageTitle: {
     fontSize: 22,

@@ -6,24 +6,29 @@ interface ProgressBarProps {
   percentage: number;
   height?: number;
   showLabel?: boolean;
+  fillColor?: string;
+  trackColor?: string;
 }
 
 export const ProgressBar: React.FC<ProgressBarProps> = ({
   percentage,
   height = 8,
   showLabel = false,
+  fillColor = '#F59E0B',
+  trackColor = '#E2E8F0',
 }) => {
   const clamped = Math.min(100, Math.max(0, percentage));
+  const visualWidth = clamped > 0 ? Math.max(clamped, 3) : 0;
 
   return (
     <View style={styles.container}>
-      <View style={[styles.track, { height }]}>
+      <View style={[styles.track, { height, backgroundColor: trackColor }]}>
         <View
           style={[
             styles.fill,
             {
-              width: `${clamped}%`,
-              backgroundColor: clamped >= 100 ? COLORS.primaryLight : COLORS.primary,
+              width: `${visualWidth}%`,
+              backgroundColor: clamped >= 100 ? COLORS.primaryLight : fillColor,
             },
           ]}
         />

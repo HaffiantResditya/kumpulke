@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useCallback } from 'react';
 import {
   View,
   Text,
@@ -7,19 +7,23 @@ import {
   StyleSheet,
   ActivityIndicator,
   Alert,
+  Platform,
+  Image as RNImage,
 } from 'react-native';
-import { Image } from 'expo-image';
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Plus, Minus, CheckCircle, Sparkles, AlertTriangle } from 'lucide-react-native';
+import { Image as ExpoImage } from 'expo-image';
+import { useLocalSearchParams, useRouter, useFocusEffect } from 'expo-router';
+import { Plus, Minus, CheckCircle, Sparkles, AlertTriangle, Edit3, Share2 } from 'lucide-react-native';
 import { COLORS, SHADOWS } from '../../src/constants/theme';
 import { Goal } from '../../src/types/goal';
 import { SavingLog, TransactionType } from '../../src/types/transaction';
 import { goalService } from '../../src/services/goalService';
 import { transactionService } from '../../src/services/transactionService';
 import { useGoalStore } from '../../src/store/useGoalStore';
+import { useAuthStore } from '../../src/store/useAuthStore';
 import { formatRupiah } from '../../src/utils/formatRupiah';
 import { calculateSavingEstimate } from '../../src/utils/savingEstimator';
 import { usePreferenceStore } from '../../src/store/usePreferenceStore';
+import { buildGoalRecapMessage, openWhatsAppMessage } from '../../src/utils/whatsappHelper';
 import { ProgressBar } from '../../src/components/ProgressBar';
 import { SavingModal } from '../../src/components/SavingModal';
 
@@ -27,6 +31,7 @@ export default function GoalDetailScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { updateGoalInState, removeGoalFromState } = useGoalStore();
+  const { user } = useAuthStore();
   const { hideBalance } = usePreferenceStore();
 
   const [goal, setGoal] = useState<Goal | null>(null);
@@ -48,6 +53,7 @@ export default function GoalDetailScreen() {
       ]);
       setGoal(fetchedGoal);
       setLogs(fetchedLogs);
+      setImageError(false);
     } catch {
       Alert.alert('Error', 'Gagal memuat detail target tabungan.');
     } finally {
@@ -55,9 +61,11 @@ export default function GoalDetailScreen() {
     }
   };
 
-  useEffect(() => {
-    loadGoalData();
-  }, [id]);
+  useFocusEffect(
+    useCallback(() => {
+      loadGoalData();
+    }, [id])
+  );
 
   const handleOpenModal = (type: TransactionType) => {
     setModalType(type);
@@ -132,13 +140,22 @@ export default function GoalDetailScreen() {
         {/* Banner Foto Target Impian / Fallback Header */}
         {goal.imageUrl && !imageError ? (
           <View style={styles.imageHeroWrapper}>
-            <Image
-              source={{ uri: goal.imageUrl }}
-              style={styles.heroImage}
-              contentFit="cover"
-              transition={200}
-              onError={() => setImageError(true)}
-            />
+            {Platform.OS === 'web' ? (
+              <RNImage
+                source={{ uri: goal.imageUrl }}
+                style={styles.heroImage}
+                resizeMode="cover"
+                onError={() => setImageError(true)}
+              />
+            ) : (
+              <ExpoImage
+                source={{ uri: goal.imageUrl }}
+                style={styles.heroImage}
+                contentFit="cover"
+                transition={200}
+                onError={() => setImageError(true)}
+              />
+            )}
             <View style={styles.heroOverlay}>
               <Text style={styles.heroCategory}>{goal.category}</Text>
               <Text style={styles.heroTitle}>{goal.title}</Text>
@@ -257,7 +274,38 @@ export default function GoalDetailScreen() {
           )}
         </View>
 
-        {/* Opsi Batalkan Target */}
+        {/* Opsi Kirim ke WhatsApp, Edit & Batalkan Target */}
+        {goal.status !== 'cancelled' && (
+          <>
+            <TouchableOpacity
+              style={styles.waBtn}
+              onPress={() => {
+                const msg = buildGoalRecapMessage(goal, estimate, user?.name);
+                // Jika tercapai 100%, buka pemilih kontak WA untuk dibagikan; jika berjalan, kirim ke WA sendiri
+                const targetPhone = goal.status === 'completed' ? null : user?.phoneNumber;
+                openWhatsAppMessage(msg, targetPhone);
+              }}
+              activeOpacity={0.8}
+            >
+              <Share2 size={16} color="#15803D" style={{ marginRight: 8 }} />
+              <Text style={styles.waBtnText}>
+                {goal.status === 'completed'
+                  ? 'Bagikan Pencapaian ke WhatsApp'
+                  : 'Kirim Rekap Progres ke WhatsApp'}
+              </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.editGoalBtn}
+              onPress={() => router.push({ pathname: '/goals/edit', params: { id: goal.id } })}
+              activeOpacity={0.8}
+            >
+              <Edit3 size={16} color={COLORS.primary} style={{ marginRight: 8 }} />
+              <Text style={styles.editGoalText}>Edit Target & Foto</Text>
+            </TouchableOpacity>
+          </>
+        )}
+
         {goal.status === 'active' && (
           <TouchableOpacity style={styles.cancelGoalBtn} onPress={handleCancelGoal}>
             <Text style={styles.cancelGoalText}>Batalkan Target Ini</Text>
@@ -508,10 +556,42 @@ const styles = StyleSheet.create({
   withdrawColor: {
     color: COLORS.danger,
   },
+  waBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#F0FDF4',
+    borderWidth: 1,
+    borderColor: '#86EFAC',
+    borderRadius: 14,
+    paddingVertical: 13,
+    marginTop: 20,
+  },
+  waBtnText: {
+    color: '#15803D',
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  editGoalBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: COLORS.primarySoft,
+    borderWidth: 1,
+    borderColor: COLORS.primaryTint,
+    borderRadius: 14,
+    paddingVertical: 13,
+    marginTop: 10,
+  },
+  editGoalText: {
+    color: COLORS.primaryDark,
+    fontSize: 13,
+    fontWeight: '700',
+  },
   cancelGoalBtn: {
     paddingVertical: 14,
     alignItems: 'center',
-    marginTop: 16,
+    marginTop: 8,
   },
   cancelGoalText: {
     color: '#94A3B8',
