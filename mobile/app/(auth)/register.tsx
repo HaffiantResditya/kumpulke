@@ -13,7 +13,7 @@ import {
   Image,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Target, User, Mail, Phone, Lock, Eye, EyeOff } from 'lucide-react-native';
+import { User, Mail, Phone, Lock, Eye, EyeOff, CheckCircle2, AlertCircle } from 'lucide-react-native';
 import { COLORS } from '../../src/constants/theme';
 import { authService } from '../../src/services/authService';
 import { useAuthStore } from '../../src/store/useAuthStore';
@@ -26,10 +26,16 @@ export default function RegisterScreen() {
   const [email, setEmail] = useState('');
   const [phoneNumber, setPhoneNumber] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [agreeTerms, setAgreeTerms] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  const hasConfirmInput = confirmPassword.length > 0;
+  const passwordsMatch = hasConfirmInput && password === confirmPassword;
+  const isPasswordValidLength = password.length >= 6;
 
   const handleRegister = async () => {
     setErrorMessage(null);
@@ -42,6 +48,20 @@ export default function RegisterScreen() {
 
     if (password.length < 6) {
       const msg = 'Kata sandi minimal 6 karakter.';
+      setErrorMessage(msg);
+      if (Platform.OS !== 'web') Alert.alert('Perhatian', msg);
+      return;
+    }
+
+    if (!confirmPassword) {
+      const msg = 'Harap isi konfirmasi kata sandi Anda.';
+      setErrorMessage(msg);
+      if (Platform.OS !== 'web') Alert.alert('Perhatian', msg);
+      return;
+    }
+
+    if (password !== confirmPassword) {
+      const msg = 'Kata sandi dan konfirmasi kata sandi tidak cocok.';
       setErrorMessage(msg);
       if (Platform.OS !== 'web') Alert.alert('Perhatian', msg);
       return;
@@ -188,6 +208,73 @@ export default function RegisterScreen() {
             </TouchableOpacity>
           </View>
 
+          <Text style={styles.fieldLabel}>Konfirmasi Kata Sandi</Text>
+          <View
+            style={[
+              styles.inputWrapper,
+              hasConfirmInput && { marginBottom: 6 },
+              hasConfirmInput &&
+                (passwordsMatch
+                  ? isPasswordValidLength
+                    ? styles.inputWrapperSuccess
+                    : styles.inputWrapperWarning
+                  : styles.inputWrapperError),
+            ]}
+          >
+            <Lock
+              size={18}
+              color={
+                !hasConfirmInput
+                  ? COLORS.textSecondary
+                  : passwordsMatch
+                  ? isPasswordValidLength
+                    ? COLORS.primary
+                    : COLORS.warning
+                  : COLORS.danger
+              }
+              style={styles.inputIcon}
+            />
+            <TextInput
+              testID="input-confirm-password"
+              style={styles.input}
+              placeholder="Ulangi kata sandi Anda"
+              placeholderTextColor="#94A3B8"
+              secureTextEntry={!showConfirmPassword}
+              value={confirmPassword}
+              onChangeText={setConfirmPassword}
+            />
+            <TouchableOpacity onPress={() => setShowConfirmPassword(!showConfirmPassword)}>
+              {showConfirmPassword ? (
+                <EyeOff size={18} color={COLORS.textSecondary} />
+              ) : (
+                <Eye size={18} color={COLORS.textSecondary} />
+              )}
+            </TouchableOpacity>
+          </View>
+
+          {hasConfirmInput && (
+            <View testID="password-match-status" style={styles.matchStatusRow}>
+              {passwordsMatch && isPasswordValidLength ? (
+                <>
+                  <CheckCircle2 size={14} color={COLORS.primary} style={{ marginRight: 6 }} />
+                  <Text style={styles.matchStatusSuccess}>Kata sandi cocok</Text>
+                </>
+              ) : passwordsMatch ? (
+                <>
+                  <AlertCircle size={14} color={COLORS.warning} style={{ marginRight: 6 }} />
+                  <Text style={styles.matchStatusWarning}>
+                    Kata sandi cocok, tetapi minimal 6 karakter
+                  </Text>
+                </>
+              ) : (
+                <>
+                  <AlertCircle size={14} color={COLORS.danger} style={{ marginRight: 6 }} />
+                  <Text style={styles.matchStatusError}>Kata sandi tidak cocok</Text>
+                </>
+              )}
+            </View>
+          )}
+
           <TouchableOpacity
             style={styles.checkboxRow}
             onPress={() => setAgreeTerms(!agreeTerms)}
@@ -290,6 +377,39 @@ const styles = StyleSheet.create({
     backgroundColor: '#F8FAFC',
     marginBottom: 14,
     height: 48,
+  },
+  inputWrapperSuccess: {
+    borderColor: COLORS.primary,
+    backgroundColor: '#F0FDF4',
+  },
+  inputWrapperWarning: {
+    borderColor: COLORS.warning,
+    backgroundColor: '#FFFBEB',
+  },
+  inputWrapperError: {
+    borderColor: COLORS.danger,
+    backgroundColor: '#FEF2F2',
+  },
+  matchStatusRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 14,
+    paddingHorizontal: 2,
+  },
+  matchStatusSuccess: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: COLORS.primary,
+  },
+  matchStatusWarning: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: COLORS.warning,
+  },
+  matchStatusError: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: COLORS.danger,
   },
   inputIcon: {
     marginRight: 10,
