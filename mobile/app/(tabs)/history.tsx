@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useCallback } from 'react';
 import {
   View,
   Text,
@@ -8,6 +8,7 @@ import {
   ActivityIndicator,
   RefreshControl,
 } from 'react-native';
+import { useFocusEffect } from 'expo-router';
 import { Search, ArrowDownLeft, ArrowUpRight } from 'lucide-react-native';
 import { COLORS, SHADOWS } from '../../src/constants/theme';
 import { formatRupiah } from '../../src/utils/formatRupiah';
@@ -21,7 +22,7 @@ export default function HistoryScreen() {
   const [isLoading, setIsLoading] = useState(false);
   const { hideBalance } = usePreferenceStore();
 
-  const fetchHistory = async () => {
+  const fetchHistory = useCallback(async () => {
     try {
       setIsLoading(true);
       const data = await transactionService.getAllTransactions();
@@ -31,11 +32,13 @@ export default function HistoryScreen() {
     } finally {
       setIsLoading(false);
     }
-  };
-
-  useEffect(() => {
-    fetchHistory();
   }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      fetchHistory();
+    }, [fetchHistory])
+  );
 
   const totalTransacted = logs
     .filter((l) => l.type === 'deposit')

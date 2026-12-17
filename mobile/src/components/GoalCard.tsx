@@ -83,6 +83,8 @@ export const GoalCard: React.FC<GoalCardProps> = ({ goal, index }) => {
           <Text style={styles.percentageText}>{estimate.percentage}%</Text>
           {goal.status === 'completed' ? (
             <Text style={styles.badgeSuccess}>TERCAPAI</Text>
+          ) : goal.status === 'cancelled' ? (
+            <Text style={styles.badgeCancelled}>DIBATALKAN</Text>
           ) : estimate.isOverdue ? (
             <Text style={styles.badgeWarning}>MELEWATI TENGGAT</Text>
           ) : (
@@ -101,10 +103,24 @@ export const GoalCard: React.FC<GoalCardProps> = ({ goal, index }) => {
       <ProgressBar percentage={estimate.percentage} height={7} />
 
       <View style={styles.footerRow}>
-        {estimate.daysRemaining !== null && estimate.daysRemaining > 0 ? (
-          <Text style={styles.footerInfo}>Sisa {estimate.daysRemaining} hari lagi</Text>
+        {goal.status === 'completed' ? (
+          <Text style={styles.footerSuccess}>
+            {goal.completedAt
+              ? `Tercapai • ${new Date(goal.completedAt).toLocaleDateString('id-ID', {
+                  day: 'numeric',
+                  month: 'short',
+                  year: 'numeric',
+                })}`
+              : 'Target telah tercapai 🎉'}
+          </Text>
+        ) : goal.status === 'cancelled' ? (
+          <Text style={styles.footerInfo}>Target dibatalkan</Text>
         ) : estimate.isOverdue ? (
           <Text style={styles.footerWarning}>Target telah melewati tenggat</Text>
+        ) : estimate.daysRemaining === 0 ? (
+          <Text style={styles.footerWarning}>Tenggat hari ini</Text>
+        ) : estimate.daysRemaining !== null && estimate.daysRemaining > 0 ? (
+          <Text style={styles.footerInfo}>Sisa {estimate.daysRemaining} hari lagi</Text>
         ) : (
           <Text style={styles.footerInfo}>Fleksibel tanpa tenggat</Text>
         )}
@@ -203,6 +219,16 @@ const styles = StyleSheet.create({
     color: COLORS.textSecondary,
     marginTop: 2,
   },
+  badgeCancelled: {
+    fontSize: 9,
+    fontWeight: '800',
+    color: '#64748B',
+    backgroundColor: '#F1F5F9',
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 6,
+    marginTop: 2,
+  },
   amountsRow: {
     flexDirection: 'row',
     alignItems: 'baseline',
@@ -232,6 +258,11 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: COLORS.warning,
     fontWeight: '600',
+  },
+  footerSuccess: {
+    fontSize: 11,
+    color: COLORS.primary,
+    fontWeight: '700',
   },
   detailLink: {
     flexDirection: 'row',

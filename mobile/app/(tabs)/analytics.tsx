@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
 import {
   View,
   Text,
@@ -8,6 +8,7 @@ import {
   ActivityIndicator,
   RefreshControl,
 } from 'react-native';
+import { useFocusEffect } from 'expo-router';
 import {
   TrendingUp,
   Award,
@@ -51,7 +52,7 @@ export default function AnalyticsScreen() {
   const [isLoading, setIsLoading] = useState(false);
   const [selectedMonthIndex, setSelectedMonthIndex] = useState<number | null>(null);
 
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     try {
       setIsLoading(true);
       const [allLogs] = await Promise.all([
@@ -64,11 +65,13 @@ export default function AnalyticsScreen() {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [fetchGoals]);
 
-  useEffect(() => {
-    loadData();
-  }, []);
+  useFocusEffect(
+    useCallback(() => {
+      loadData();
+    }, [loadData])
+  );
 
   // Filter logs berdasarkan periode terpilih
   const filteredLogs = useMemo(() => {
