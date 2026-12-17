@@ -17,6 +17,7 @@ import { Target, Lock, Mail, Eye, EyeOff } from 'lucide-react-native';
 import { COLORS } from '../../src/constants/theme';
 import { authService } from '../../src/services/authService';
 import { useAuthStore } from '../../src/store/useAuthStore';
+import { formatAuthError } from '../../src/utils/authErrorHelper';
 
 export default function LoginScreen() {
   const router = useRouter();
@@ -45,14 +46,9 @@ export default function LoginScreen() {
       setUser(user);
       router.replace('/(tabs)');
     } catch (err: any) {
-      const rawMsg = err?.message || 'Email atau kata sandi salah.';
-      const msg =
-        rawMsg.toLowerCase().includes('failed to fetch') ||
-        rawMsg.toLowerCase().includes('network request failed')
-          ? 'Tidak dapat terhubung ke server Supabase. Pastikan proyek Supabase aktif (tidak di-pause) dan koneksi internet normal.'
-          : rawMsg;
+      const msg = formatAuthError(err?.message, 'login');
       setErrorMessage(msg);
-      if (Platform.OS !== 'web') Alert.alert('Gagal Masuk', msg);
+      if (Platform.OS !== 'web') Alert.alert('Tidak Dapat Masuk', msg);
     } finally {
       setIsLoading(false);
     }

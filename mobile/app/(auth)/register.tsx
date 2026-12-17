@@ -17,6 +17,7 @@ import { User, Mail, Phone, Lock, Eye, EyeOff, CheckCircle2, AlertCircle } from 
 import { COLORS } from '../../src/constants/theme';
 import { authService } from '../../src/services/authService';
 import { useAuthStore } from '../../src/store/useAuthStore';
+import { formatAuthError } from '../../src/utils/authErrorHelper';
 
 export default function RegisterScreen() {
   const router = useRouter();
@@ -106,14 +107,9 @@ export default function RegisterScreen() {
         ]);
       }
     } catch (err: any) {
-      const rawMsg = err?.message || 'Terjadi kesalahan saat pendaftaran.';
-      const msg =
-        rawMsg.toLowerCase().includes('failed to fetch') ||
-        rawMsg.toLowerCase().includes('network request failed')
-          ? 'Tidak dapat terhubung ke server Supabase. Pastikan proyek Supabase aktif (tidak di-pause) dan koneksi internet normal.'
-          : rawMsg;
+      const msg = formatAuthError(err?.message, 'register');
       setErrorMessage(msg);
-      if (Platform.OS !== 'web') Alert.alert('Gagal Mendaftar', msg);
+      if (Platform.OS !== 'web') Alert.alert('Pendaftaran Gagal', msg);
     } finally {
       setIsLoading(false);
     }
