@@ -6,8 +6,10 @@ interface AuthStore {
   user: UserProfile | null;
   isLoading: boolean;
   isAuthenticated: boolean;
+  isPasswordRecovery: boolean;
   initialize: () => Promise<void>;
   setUser: (user: UserProfile | null) => void;
+  setPasswordRecovery: (val: boolean) => void;
   updateProfile: (name: string, phoneNumber?: string) => Promise<void>;
   logout: () => Promise<void>;
 }
@@ -16,6 +18,7 @@ export const useAuthStore = create<AuthStore>((set) => ({
   user: null,
   isLoading: true,
   isAuthenticated: false,
+  isPasswordRecovery: false,
 
   initialize: async () => {
     try {
@@ -28,6 +31,8 @@ export const useAuthStore = create<AuthStore>((set) => ({
   },
 
   setUser: (user) => set({ user, isAuthenticated: !!user }),
+
+  setPasswordRecovery: (val) => set({ isPasswordRecovery: val }),
 
   updateProfile: async (name: string, phoneNumber?: string) => {
     const updated = await authService.updateProfile(name, phoneNumber);

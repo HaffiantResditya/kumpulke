@@ -2,18 +2,23 @@ import React, { useEffect } from 'react';
 import { Stack, useRouter, useSegments, useRootNavigationState } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useAuthStore } from '../src/store/useAuthStore';
+import { usePreferenceStore } from '../src/store/usePreferenceStore';
+import { configureNotifications } from '../src/services/notificationService';
 import { View, ActivityIndicator, StyleSheet } from 'react-native';
 import { COLORS } from '../src/constants/theme';
 import { supabase } from '../src/lib/supabase';
 
 export default function RootLayout() {
-  const { initialize, isLoading, isAuthenticated, setUser } = useAuthStore();
+  const { initialize, isLoading, isAuthenticated, isPasswordRecovery, setUser } = useAuthStore();
+  const { loadPreferences } = usePreferenceStore();
   const segments = useSegments();
   const router = useRouter();
   const navigationState = useRootNavigationState();
 
   useEffect(() => {
     initialize();
+    loadPreferences();
+    configureNotifications().catch(() => {});
 
     // Dengarkan perubahan sesi autentikasi Supabase secara realtime
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
@@ -46,13 +51,14 @@ export default function RootLayout() {
     if (isLoading || !navigationState?.key) return;
 
     const inAuthGroup = segments[0] === '(auth)';
+    const onForgotPassword = inAuthGroup && segments[1] === 'forgot-password';
 
     if (!isAuthenticated && !inAuthGroup) {
       router.replace('/(auth)/login');
-    } else if (isAuthenticated && inAuthGroup) {
+    } else if (isAuthenticated && inAuthGroup && !isPasswordRecovery && !onForgotPassword) {
       router.replace('/(tabs)');
     }
-  }, [isAuthenticated, isLoading, segments, navigationState?.key]);
+  }, [isAuthenticated, isLoading, isPasswordRecovery, segments, navigationState?.key]);
 
   return (
     <View style={{ flex: 1, backgroundColor: COLORS.background }}>

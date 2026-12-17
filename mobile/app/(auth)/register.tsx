@@ -33,9 +33,11 @@ export default function RegisterScreen() {
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
+  const MIN_PASSWORD_LENGTH = 8;
+  const hasPasswordInput = password.length > 0;
   const hasConfirmInput = confirmPassword.length > 0;
   const passwordsMatch = hasConfirmInput && password === confirmPassword;
-  const isPasswordValidLength = password.length >= 6;
+  const isPasswordValidLength = password.length >= MIN_PASSWORD_LENGTH;
 
   const handleRegister = async () => {
     setErrorMessage(null);
@@ -46,8 +48,8 @@ export default function RegisterScreen() {
       return;
     }
 
-    if (password.length < 6) {
-      const msg = 'Kata sandi minimal 6 karakter.';
+    if (password.length < MIN_PASSWORD_LENGTH) {
+      const msg = `Kata sandi minimal ${MIN_PASSWORD_LENGTH} karakter.`;
       setErrorMessage(msg);
       if (Platform.OS !== 'web') Alert.alert('Perhatian', msg);
       return;
@@ -187,13 +189,30 @@ export default function RegisterScreen() {
             />
           </View>
 
-          <Text style={styles.fieldLabel}>Kata Sandi (Min 6 Karakter)</Text>
-          <View style={styles.inputWrapper}>
-            <Lock size={18} color={COLORS.textSecondary} style={styles.inputIcon} />
+          <Text style={styles.fieldLabel}>Kata Sandi (Min {MIN_PASSWORD_LENGTH} Karakter)</Text>
+          <View
+            style={[
+              styles.inputWrapper,
+              hasPasswordInput && !isPasswordValidLength && { marginBottom: 6 },
+              hasPasswordInput &&
+                (isPasswordValidLength ? styles.inputWrapperSuccess : styles.inputWrapperWarning),
+            ]}
+          >
+            <Lock
+              size={18}
+              color={
+                !hasPasswordInput
+                  ? COLORS.textSecondary
+                  : isPasswordValidLength
+                  ? COLORS.primary
+                  : COLORS.warning
+              }
+              style={styles.inputIcon}
+            />
             <TextInput
               testID="input-password"
               style={styles.input}
-              placeholder="••••••••••••"
+              placeholder="Minimal 8 karakter"
               placeholderTextColor="#94A3B8"
               secureTextEntry={!showPassword}
               value={password}
@@ -207,6 +226,15 @@ export default function RegisterScreen() {
               )}
             </TouchableOpacity>
           </View>
+
+          {hasPasswordInput && !isPasswordValidLength && (
+            <View testID="password-length-status" style={styles.matchStatusRow}>
+              <AlertCircle size={14} color={COLORS.warning} style={{ marginRight: 6 }} />
+              <Text style={styles.matchStatusWarning}>
+                Minimal {MIN_PASSWORD_LENGTH} karakter ({password.length}/{MIN_PASSWORD_LENGTH})
+              </Text>
+            </View>
+          )}
 
           <Text style={styles.fieldLabel}>Konfirmasi Kata Sandi</Text>
           <View
@@ -263,7 +291,7 @@ export default function RegisterScreen() {
                 <>
                   <AlertCircle size={14} color={COLORS.warning} style={{ marginRight: 6 }} />
                   <Text style={styles.matchStatusWarning}>
-                    Kata sandi cocok, tetapi minimal 6 karakter
+                    Kata sandi cocok, tetapi minimal {MIN_PASSWORD_LENGTH} karakter
                   </Text>
                 </>
               ) : (

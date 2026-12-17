@@ -30,6 +30,10 @@ import {
   Lock,
   Wallet,
   MessageCircle,
+  Clock,
+  BellRing,
+  ChevronUp,
+  ChevronDown,
 } from 'lucide-react-native';
 import { COLORS, SHADOWS } from '../../src/constants/theme';
 import { useAuthStore } from '../../src/store/useAuthStore';
@@ -37,6 +41,20 @@ import { useGoalStore } from '../../src/store/useGoalStore';
 import { usePreferenceStore } from '../../src/store/usePreferenceStore';
 import { formatRupiah } from '../../src/utils/formatRupiah';
 import { buildReminderMessage, normalizeIndonesianPhone, openWhatsAppMessage } from '../../src/utils/whatsappHelper';
+import {
+  scheduleDailySavingReminder,
+  cancelDailySavingReminder,
+  sendTestSavingNotification,
+  formatReminderTime,
+} from '../../src/services/notificationService';
+
+const REMINDER_PRESETS = [
+  { label: '07:00', hour: 7, minute: 0 },
+  { label: '12:00', hour: 12, minute: 0 },
+  { label: '18:00', hour: 18, minute: 0 },
+  { label: '20:00', hour: 20, minute: 0 },
+  { label: '21:00', hour: 21, minute: 0 },
+];
 
 export default function ProfileScreen() {
   const router = useRouter();
@@ -47,12 +65,21 @@ export default function ProfileScreen() {
     setHideBalance,
     reminderEnabled,
     setReminderEnabled,
+    reminderHour,
+    reminderMinute,
+    setReminderTime,
   } = usePreferenceStore();
 
   // Modal States
   const [showLogoutModal, setShowLogoutModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
   const [showFaqModal, setShowFaqModal] = useState(false);
+  const [showTimeModal, setShowTimeModal] = useState(false);
+
+  // Reminder Time Picker Draft State
+  const [draftHour, setDraftHour] = useState(reminderHour);
+  const [draftMinute, setDraftMinute] = useState(reminderMinute);
+  const [isScheduling, setIsScheduling] = useState(false);
 
   // Edit Profile Form State
   const [editName, setEditName] = useState(user?.name || '');
@@ -98,6 +125,120 @@ export default function ProfileScreen() {
     setShowLogoutModal(false);
     await logout();
     router.replace('/(auth)/login');
+  };
+
+  const handleToggleReminder = async (nextVal: boolean) => {
+    if (isScheduling) return;
+    try {
+      setIsScheduling(true);
+      if (nextVal) {
+        const res = await scheduleDailySavingReminder({
+          hour: reminderHour,
+          minute: reminderMinute,
+          userName: user?.name,
+          activeGoalsCount: activeGoals,
+        });
+
+        if (!res.success) {
+          if (res.reason === 'permission_denied') {
+            Alert.alert(
+              'Izin Notifikasi Ditolak',
+              'Aktifkan izin notifikasi Kumpulke di Pengaturan HP Anda agar pengingat harian dapat berjalan.'
+            );
+            setReminderEnabled(false);
+            return;
+          }
+          if (res.reason === 'web') {
+            setReminderEnabled(true);
+            Alert.alert(
+              'Info Browser',
+              'Notifikasi terjadwal otomatis berjalan di aplikasi Android/iOS. Pengaturan jam Anda tetap disimpan.'
+            );
+            return;
+          }
+        }
+
+        setReminderEnabled(true);
+        Alert.alert(
+          'Pengingat Aktif',
+          `Notifikasi menabung harian dijadwalkan setiap hari pukul ${formatReminderTime(reminderHour, reminderMinute)}.`
+        );
+      } else {
+        await cancelDailySavingReminder();
+        setReminderEnabled(false);
+      }
+    } catch (err: any) {
+      Alert.alert('Gagal', err?.message || 'Gagal mengatur jadwal notifikasi.');
+    } finally {
+      setIsScheduling(false);
+    }
+  };
+
+  const handleOpenTimePicker = () => {
+    setDraftHour(reminderHour);
+    setDraftMinute(reminderMinute);
+    setShowTimeModal(true);
+  };
+
+  const handleSaveReminderTime = async () => {
+    try {
+      setIsScheduling(true);
+      setReminderTime(draftHour, draftMinute);
+      setShowTimeModal(false);
+
+      if (reminderEnabled) {
+        const res = await scheduleDailySavingReminder({
+          hour: draftHour,
+          minute: draftMinute,
+          userName: user?.name,
+          activeGoalsCount: activeGoals,
+        });
+
+        if (res.success) {
+          Alert.alert(
+            'Jadwal Diperbarui',
+            `Pengingat menabung harian kini aktif setiap pukul ${formatReminderTime(draftHour, draftMinute)}.`
+          );
+        } else if (res.reason === 'permission_denied') {
+          Alert.alert(
+            'Izin Notifikasi Diperlukan',
+            'Jam disimpan, namun izin notifikasi belum aktif di Pengaturan HP Anda.'
+          );
+        }
+      }
+    } catch (err: any) {
+      Alert.alert('Gagal', err?.message || 'Gagal memperbarui jadwal notifikasi.');
+    } finally {
+      setIsScheduling(false);
+    }
+  };
+
+  const handleTestNotification = async () => {
+    try {
+      const res = await sendTestSavingNotification({
+        userName: user?.name,
+        activeGoalsCount: activeGoals,
+      });
+
+      if (res.success) {
+        Alert.alert(
+          'Tes Notifikasi Dijadwalkan',
+          'Notifikasi pengingat akan muncul di HP Anda dalam 3 detik.'
+        );
+      } else if (res.reason === 'web') {
+        Alert.alert(
+          'Hanya di Perangkat Mobile',
+          'Tes notifikasi lokal hanya tersedia saat dijalankan di HP Android/iOS.'
+        );
+      } else {
+        Alert.alert(
+          'Izin Notifikasi Ditolak',
+          'Aktifkan izin notifikasi untuk Kumpulke di Pengaturan HP Anda terlebih dahulu.'
+        );
+      }
+    } catch (err: any) {
+      Alert.alert('Gagal', err?.message || 'Gagal mengirim tes notifikasi.');
+    }
   };
 
   return (
@@ -287,34 +428,72 @@ export default function ProfileScreen() {
               <Bell size={18} color={COLORS.primary} style={{ marginRight: 12 }} />
               <View>
                 <Text style={styles.settingLabel}>Pengingat Menabung Rutin</Text>
-                <Text style={styles.settingSub}>Notifikasi pengingat untuk target aktif</Text>
+                <Text style={styles.settingSub}>
+                  {reminderEnabled
+                    ? `Aktif setiap hari pukul ${formatReminderTime(reminderHour, reminderMinute)}`
+                    : 'Notifikasi HP terjadwal setiap hari'}
+                </Text>
               </View>
             </View>
             <Switch
+              testID="switch-reminder"
               value={reminderEnabled}
-              onValueChange={setReminderEnabled}
+              onValueChange={handleToggleReminder}
+              disabled={isScheduling}
               trackColor={{ false: '#E2E8F0', true: COLORS.primarySoft }}
               thumbColor={reminderEnabled ? COLORS.primary : '#FFFFFF'}
             />
           </View>
 
           {reminderEnabled && (
-            <TouchableOpacity
-              style={styles.waReminderBtn}
-              onPress={() => {
-                const activeList = goals.filter((g) => g.status === 'active');
-                const msg = buildReminderMessage(user?.name, activeList);
-                openWhatsAppMessage(msg, user?.phoneNumber);
-              }}
-              activeOpacity={0.8}
-            >
-              <MessageCircle size={15} color="#15803D" style={{ marginRight: 8 }} />
-              <Text style={styles.waReminderText}>
-                {normalizeIndonesianPhone(user?.phoneNumber)
-                  ? 'Kirim Pengingat ke WhatsApp Saya'
-                  : 'Kirim Pengingat via WhatsApp'}
-              </Text>
-            </TouchableOpacity>
+            <View style={styles.reminderPanel}>
+              <View style={styles.reminderScheduleRow}>
+                <View style={styles.reminderScheduleLeft}>
+                  <Clock size={16} color={COLORS.primaryDark} style={{ marginRight: 8 }} />
+                  <View>
+                    <Text style={styles.reminderScheduleLabel}>Jam Pengingat Harian</Text>
+                    <Text style={styles.reminderScheduleTime}>
+                      {formatReminderTime(reminderHour, reminderMinute)}
+                    </Text>
+                  </View>
+                </View>
+                <TouchableOpacity
+                  testID="btn-change-reminder-time"
+                  style={styles.changeTimeBtn}
+                  onPress={handleOpenTimePicker}
+                  activeOpacity={0.8}
+                >
+                  <Text style={styles.changeTimeBtnText}>Ubah Jam</Text>
+                </TouchableOpacity>
+              </View>
+
+              <View style={styles.reminderActionsRow}>
+                <TouchableOpacity
+                  testID="btn-test-notification"
+                  style={styles.testNotifBtn}
+                  onPress={handleTestNotification}
+                  activeOpacity={0.8}
+                >
+                  <BellRing size={14} color={COLORS.primaryDark} style={{ marginRight: 6 }} />
+                  <Text style={styles.testNotifText}>Tes Notifikasi</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={styles.waReminderSmallBtn}
+                  onPress={() => {
+                    const activeList = goals.filter((g) => g.status === 'active');
+                    const msg = buildReminderMessage(user?.name, activeList);
+                    openWhatsAppMessage(msg, user?.phoneNumber);
+                  }}
+                  activeOpacity={0.8}
+                >
+                  <MessageCircle size={14} color="#15803D" style={{ marginRight: 6 }} />
+                  <Text style={styles.waReminderText}>
+                    {normalizeIndonesianPhone(user?.phoneNumber) ? 'Kirim WA' : 'Share WA'}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            </View>
           )}
         </View>
 
@@ -472,6 +651,121 @@ export default function ProfileScreen() {
             >
               <Text style={styles.faqCloseText}>Mengerti</Text>
             </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Modal Atur Jam Pengingat */}
+      <Modal
+        visible={showTimeModal}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowTimeModal(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.editModalBox}>
+            <View style={styles.modalHeaderRow}>
+              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                <Clock size={18} color={COLORS.primary} style={{ marginRight: 8 }} />
+                <Text style={styles.modalTitle}>Atur Jam Pengingat</Text>
+              </View>
+              <TouchableOpacity onPress={() => setShowTimeModal(false)}>
+                <X size={20} color="#64748B" />
+              </TouchableOpacity>
+            </View>
+
+            <Text style={styles.timeModalSub}>
+              Notifikasi akan muncul otomatis setiap hari pada jam yang Anda pilih.
+            </Text>
+
+            {/* Quick Presets */}
+            <View style={styles.timePresetsRow}>
+              {REMINDER_PRESETS.map((preset) => {
+                const isSelected = draftHour === preset.hour && draftMinute === preset.minute;
+                return (
+                  <TouchableOpacity
+                    key={preset.label}
+                    style={[styles.timePresetChip, isSelected && styles.timePresetChipActive]}
+                    onPress={() => {
+                      setDraftHour(preset.hour);
+                      setDraftMinute(preset.minute);
+                    }}
+                    activeOpacity={0.75}
+                  >
+                    <Text
+                      style={[
+                        styles.timePresetChipText,
+                        isSelected && styles.timePresetChipTextActive,
+                      ]}
+                    >
+                      {preset.label}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+
+            {/* Stepper Jam & Menit */}
+            <View style={styles.stepperContainer}>
+              <View style={styles.stepperCol}>
+                <Text style={styles.stepperLabel}>JAM</Text>
+                <TouchableOpacity
+                  style={styles.stepperBtn}
+                  onPress={() => setDraftHour((h) => (h + 1) % 24)}
+                >
+                  <ChevronUp size={22} color={COLORS.primary} />
+                </TouchableOpacity>
+                <Text style={styles.stepperValue}>{String(draftHour).padStart(2, '0')}</Text>
+                <TouchableOpacity
+                  style={styles.stepperBtn}
+                  onPress={() => setDraftHour((h) => (h + 23) % 24)}
+                >
+                  <ChevronDown size={22} color={COLORS.primary} />
+                </TouchableOpacity>
+              </View>
+
+              <Text style={styles.stepperColon}>:</Text>
+
+              <View style={styles.stepperCol}>
+                <Text style={styles.stepperLabel}>MENIT</Text>
+                <TouchableOpacity
+                  style={styles.stepperBtn}
+                  onPress={() => setDraftMinute((m) => (m + 5) % 60)}
+                >
+                  <ChevronUp size={22} color={COLORS.primary} />
+                </TouchableOpacity>
+                <Text style={styles.stepperValue}>{String(draftMinute).padStart(2, '0')}</Text>
+                <TouchableOpacity
+                  style={styles.stepperBtn}
+                  onPress={() => setDraftMinute((m) => (m + 55) % 60)}
+                >
+                  <ChevronDown size={22} color={COLORS.primary} />
+                </TouchableOpacity>
+              </View>
+            </View>
+
+            <View style={styles.modalBtnRow}>
+              <TouchableOpacity
+                style={styles.modalCancelBtn}
+                onPress={() => setShowTimeModal(false)}
+                disabled={isScheduling}
+              >
+                <Text style={styles.modalCancelText}>Batal</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                testID="btn-save-reminder-time"
+                style={styles.modalSaveBtn}
+                onPress={handleSaveReminderTime}
+                disabled={isScheduling}
+              >
+                {isScheduling ? (
+                  <ActivityIndicator size="small" color="#FFFFFF" />
+                ) : (
+                  <Text style={styles.modalSaveText}>Simpan Jadwal</Text>
+                )}
+              </TouchableOpacity>
+            </View>
           </View>
         </View>
       </Modal>
@@ -747,6 +1041,155 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '700',
     color: '#15803D',
+  },
+  reminderPanel: {
+    marginTop: 12,
+    backgroundColor: '#F8FAFC',
+    borderRadius: 14,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+  },
+  reminderScheduleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  reminderScheduleLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  reminderScheduleLabel: {
+    fontSize: 11,
+    color: COLORS.textSecondary,
+    fontWeight: '600',
+  },
+  reminderScheduleTime: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: COLORS.textPrimary,
+    marginTop: 1,
+  },
+  changeTimeBtn: {
+    backgroundColor: COLORS.primary,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 10,
+  },
+  changeTimeBtnText: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  reminderActionsRow: {
+    flexDirection: 'row',
+    gap: 8,
+    marginTop: 10,
+  },
+  testNotifBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: COLORS.primarySoft,
+    borderWidth: 1,
+    borderColor: COLORS.primaryTint,
+    borderRadius: 10,
+    paddingVertical: 9,
+  },
+  testNotifText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: COLORS.primaryDark,
+  },
+  waReminderSmallBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#F0FDF4',
+    borderWidth: 1,
+    borderColor: '#86EFAC',
+    borderRadius: 10,
+    paddingVertical: 9,
+  },
+  timeModalSub: {
+    fontSize: 12,
+    color: COLORS.textSecondary,
+    lineHeight: 18,
+    marginBottom: 14,
+  },
+  timePresetsRow: {
+    flexDirection: 'row',
+    gap: 6,
+    marginBottom: 16,
+  },
+  timePresetChip: {
+    flex: 1,
+    paddingVertical: 7,
+    borderRadius: 10,
+    backgroundColor: '#F1F5F9',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+  },
+  timePresetChipActive: {
+    backgroundColor: COLORS.primarySoft,
+    borderColor: COLORS.primary,
+  },
+  timePresetChipText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: COLORS.textSecondary,
+  },
+  timePresetChipTextActive: {
+    color: COLORS.primaryDark,
+  },
+  stepperContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#F8FAFC',
+    borderRadius: 16,
+    paddingVertical: 14,
+    paddingHorizontal: 20,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    marginBottom: 16,
+  },
+  stepperCol: {
+    alignItems: 'center',
+    width: 84,
+  },
+  stepperLabel: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: COLORS.textSecondary,
+    letterSpacing: 0.6,
+    marginBottom: 6,
+  },
+  stepperBtn: {
+    width: 44,
+    height: 36,
+    borderRadius: 10,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  stepperValue: {
+    fontSize: 32,
+    fontWeight: '800',
+    color: COLORS.textPrimary,
+    marginVertical: 8,
+  },
+  stepperColon: {
+    fontSize: 28,
+    fontWeight: '800',
+    color: COLORS.textSecondary,
+    marginHorizontal: 12,
+    marginTop: 18,
   },
   menuRow: {
     flexDirection: 'row',

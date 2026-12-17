@@ -84,5 +84,37 @@ export const authService = {
       createdAt: user.created_at,
     };
   },
+
+  async sendPasswordResetOtp(email: string): Promise<void> {
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim());
+    if (error) throw error;
+  },
+
+  async verifyResetOtpAndUpdatePassword(
+    email: string,
+    token: string,
+    newPassword: string
+  ): Promise<void> {
+    const { error: verifyError } = await supabase.auth.verifyOtp({
+      email: email.trim(),
+      token: token.trim(),
+      type: 'recovery',
+    });
+
+    if (verifyError) throw verifyError;
+
+    const { error: updateError } = await supabase.auth.updateUser({
+      password: newPassword,
+    });
+
+    if (updateError) {
+      // Pastikan sesi recovery dibersihkan jika update gagal
+      await supabase.auth.signOut().catch(() => {});
+      throw updateError;
+    }
+
+    // Akhiri sesi recovery agar pengguna masuk ulang secara bersih dengan sandi baru
+    await supabase.auth.signOut().catch(() => {});
+  },
 };
 

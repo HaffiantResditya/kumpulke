@@ -133,7 +133,11 @@ export default function LoginScreen() {
               </View>
               <Text style={styles.checkboxLabel}>Ingat Saya</Text>
             </TouchableOpacity>
-            <TouchableOpacity>
+            <TouchableOpacity
+              testID="btn-forgot-password"
+              onPress={() => router.push('/(auth)/forgot-password')}
+              activeOpacity={0.7}
+            >
               <Text style={styles.forgotPass}>Lupa Kata Sandi?</Text>
             </TouchableOpacity>
           </View>
