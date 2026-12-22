@@ -194,7 +194,12 @@ export default function AnalyticsScreen() {
     ...(cancelledGoalsCount > 0 ? [`${cancelledGoalsCount} Batal`] : []),
   ].join(' • ');
 
-  const recapRows = [
+  const recapRows: {
+    label: string;
+    value: string;
+    subValue?: string;
+    valueColor: string;
+  }[] = [
     {
       label: `Dana Masuk (${depositCount}x transaksi)`,
       value: `+ ${maskableAmount(totalDeposit)}`,
@@ -207,7 +212,8 @@ export default function AnalyticsScreen() {
     },
     {
       label: 'Total Dana Terkumpul',
-      value: `${maskableAmount(totalAllCurrent)} / ${maskableAmount(totalAllTarget)} (${overallPct}%)`,
+      value: maskableAmount(totalAllCurrent),
+      subValue: `dari ${maskableAmount(totalAllTarget)} (${overallPct}%)`,
       valueColor: colors.textPrimary,
     },
     {
@@ -539,9 +545,11 @@ export default function AnalyticsScreen() {
               <View style={styles.recapIconBox}>
                 <FileText size={18} color={colors.primary} />
               </View>
-              <View>
-                <Text style={styles.recapTitle}>Ringkasan Keuangan</Text>
-                <Text style={styles.recapSubtitle}>
+              <View style={styles.recapTitleTextWrap}>
+                <Text style={styles.recapTitle} numberOfLines={1}>
+                  Ringkasan Keuangan
+                </Text>
+                <Text style={styles.recapSubtitle} numberOfLines={1} ellipsizeMode="tail">
                   {user?.name || 'Pengguna'} • Periode {selectedPeriod}
                 </Text>
               </View>
@@ -613,9 +621,14 @@ export default function AnalyticsScreen() {
                 ]}
               >
                 <Text style={styles.recapRowLabel}>{row.label}</Text>
-                <Text style={[styles.recapRowValue, { color: row.valueColor }]}>
-                  {row.value}
-                </Text>
+                <View style={styles.recapRowValueWrap}>
+                  <Text style={[styles.recapRowValue, { color: row.valueColor }]}>
+                    {row.value}
+                  </Text>
+                  {row.subValue ? (
+                    <Text style={styles.recapRowSubValue}>{row.subValue}</Text>
+                  ) : null}
+                </View>
               </View>
             ))}
           </View>
@@ -1005,12 +1018,18 @@ const createStyles = (COLORS: ThemeColors) =>
       flexDirection: 'row',
       justifyContent: 'space-between',
       alignItems: 'center',
+      gap: 10,
       marginBottom: 14,
     },
     recapTitleGroup: {
       flexDirection: 'row',
       alignItems: 'center',
       flex: 1,
+      minWidth: 0,
+    },
+    recapTitleTextWrap: {
+      flex: 1,
+      minWidth: 0,
     },
     recapIconBox: {
       width: 36,
@@ -1020,6 +1039,7 @@ const createStyles = (COLORS: ThemeColors) =>
       alignItems: 'center',
       justifyContent: 'center',
       marginRight: 10,
+      flexShrink: 0,
     },
     recapTitle: {
       fontSize: 15,
@@ -1038,6 +1058,7 @@ const createStyles = (COLORS: ThemeColors) =>
       paddingVertical: 4,
       borderWidth: 1,
       borderColor: COLORS.primaryTint,
+      flexShrink: 0,
     },
     recapPeriodBadgeText: {
       fontSize: 11,
@@ -1109,17 +1130,27 @@ const createStyles = (COLORS: ThemeColors) =>
       paddingVertical: 10,
       borderBottomWidth: 1,
       borderBottomColor: COLORS.divider,
-      gap: 10,
+      gap: 12,
     },
     recapRowLabel: {
       fontSize: 12,
       color: COLORS.textSecondary,
-      flexShrink: 1,
+      flex: 1,
+    },
+    recapRowValueWrap: {
+      alignItems: 'flex-end',
+      flexShrink: 0,
     },
     recapRowValue: {
       fontSize: 12,
       fontWeight: '700',
       textAlign: 'right',
-      flexShrink: 0,
+    },
+    recapRowSubValue: {
+      fontSize: 11,
+      color: COLORS.textSecondary,
+      fontWeight: '500',
+      textAlign: 'right',
+      marginTop: 2,
     },
   });
