@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
   View,
   Text,
@@ -7,7 +7,7 @@ import {
   StyleSheet,
 } from 'react-native';
 import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, X } from 'lucide-react-native';
-import { COLORS } from '../constants/theme';
+import { ThemeColors, useAppTheme } from '../constants/theme';
 
 interface DatePickerFieldProps {
   label?: string;
@@ -28,6 +28,8 @@ export const DatePickerField: React.FC<DatePickerFieldProps> = ({
   onChange,
 }) => {
   const [modalVisible, setModalVisible] = useState(false);
+  const { colors } = useAppTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
 
   // Initialize view month & year based on current value or today
   const initialDate = value ? new Date(value) : new Date();
@@ -99,7 +101,7 @@ export const DatePickerField: React.FC<DatePickerFieldProps> = ({
         onPress={() => setModalVisible(true)}
         activeOpacity={0.7}
       >
-        <CalendarIcon size={18} color={COLORS.primary} style={{ marginRight: 10 }} />
+        <CalendarIcon size={18} color={colors.primary} style={{ marginRight: 10 }} />
         <Text style={[styles.fieldValue, !value && styles.fieldPlaceholder]}>
           {value ? displayFormattedDate() : 'Pilih tanggal target pencapaian...'}
         </Text>
@@ -113,7 +115,7 @@ export const DatePickerField: React.FC<DatePickerFieldProps> = ({
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>Pilih Tanggal Target</Text>
               <TouchableOpacity onPress={() => setModalVisible(false)} style={styles.closeBtn}>
-                <X size={18} color={COLORS.textSecondary} />
+                <X size={18} color={colors.textSecondary} />
               </TouchableOpacity>
             </View>
 
@@ -138,13 +140,13 @@ export const DatePickerField: React.FC<DatePickerFieldProps> = ({
             {/* Month / Year Navigator */}
             <View style={styles.monthNavRow}>
               <TouchableOpacity onPress={handlePrevMonth} style={styles.navArrowBtn}>
-                <ChevronLeft size={20} color={COLORS.textPrimary} />
+                <ChevronLeft size={20} color={colors.textPrimary} />
               </TouchableOpacity>
               <Text style={styles.monthNavTitle}>
                 {MONTH_NAMES[viewMonth]} {viewYear}
               </Text>
               <TouchableOpacity onPress={handleNextMonth} style={styles.navArrowBtn}>
-                <ChevronRight size={20} color={COLORS.textPrimary} />
+                <ChevronRight size={20} color={colors.textPrimary} />
               </TouchableOpacity>
             </View>
 
@@ -215,150 +217,153 @@ export const DatePickerField: React.FC<DatePickerFieldProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
-  container: {
-    marginBottom: 16,
-  },
-  fieldLabel: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: COLORS.textPrimary,
-    marginBottom: 8,
-  },
-  fieldWrapper: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    borderRadius: 14,
-    paddingHorizontal: 14,
-    paddingVertical: 13,
-    backgroundColor: '#F8FAFC',
-  },
-  fieldValue: {
-    fontSize: 14,
-    color: COLORS.textPrimary,
-    fontWeight: '600',
-  },
-  fieldPlaceholder: {
-    color: '#94A3B8',
-    fontWeight: '400',
-  },
-  overlay: {
-    flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.5)',
-    justifyContent: 'flex-end',
-  },
-  calendarCard: {
-    backgroundColor: '#FFFFFF',
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    padding: 20,
-    paddingBottom: 36,
-  },
-  modalHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 12,
-  },
-  modalTitle: {
-    fontSize: 16,
-    fontWeight: '800',
-    color: COLORS.textPrimary,
-  },
-  closeBtn: {
-    padding: 6,
-    backgroundColor: '#F1F5F9',
-    borderRadius: 999,
-  },
-  presetsRow: {
-    flexDirection: 'row',
-    gap: 8,
-    marginBottom: 16,
-  },
-  presetChip: {
-    flex: 1,
-    paddingVertical: 8,
-    backgroundColor: COLORS.primarySoft,
-    borderRadius: 10,
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: COLORS.primaryTint,
-  },
-  presetChipText: {
-    color: COLORS.primaryDark,
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  monthNavRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 14,
-    paddingHorizontal: 6,
-  },
-  navArrowBtn: {
-    padding: 6,
-    backgroundColor: '#F1F5F9',
-    borderRadius: 8,
-  },
-  monthNavTitle: {
-    fontSize: 15,
-    fontWeight: '800',
-    color: COLORS.textPrimary,
-  },
-  daysHeaderRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-around',
-    marginBottom: 8,
-  },
-  dayHeaderCell: {
-    width: 38,
-    textAlign: 'center',
-    fontSize: 11,
-    fontWeight: '700',
-    color: COLORS.textSecondary,
-  },
-  gridContainer: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-  },
-  dayCell: {
-    width: '14.28%',
-    height: 42,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 21,
-    marginVertical: 2,
-  },
-  dayCellSelected: {
-    backgroundColor: COLORS.primary,
-  },
-  dayCellText: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: COLORS.textPrimary,
-  },
-  dayCellPastText: {
-    color: '#CBD5E1',
-  },
-  dayCellSelectedText: {
-    color: '#FFFFFF',
-    fontWeight: '800',
-  },
-  footerRow: {
-    marginTop: 16,
-    alignItems: 'center',
-  },
-  clearBtn: {
-    paddingVertical: 8,
-    paddingHorizontal: 16,
-  },
-  clearBtnText: {
-    fontSize: 12,
-    color: '#94A3B8',
-    fontWeight: '600',
-  },
-});
+const createStyles = (COLORS: ThemeColors) =>
+  StyleSheet.create({
+    container: {
+      marginBottom: 16,
+    },
+    fieldLabel: {
+      fontSize: 13,
+      fontWeight: '700',
+      color: COLORS.textPrimary,
+      marginBottom: 8,
+    },
+    fieldWrapper: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      borderWidth: 1,
+      borderColor: COLORS.inputBorder,
+      borderRadius: 14,
+      paddingHorizontal: 14,
+      paddingVertical: 13,
+      backgroundColor: COLORS.inputBg,
+    },
+    fieldValue: {
+      fontSize: 14,
+      color: COLORS.textPrimary,
+      fontWeight: '600',
+    },
+    fieldPlaceholder: {
+      color: COLORS.textMuted,
+      fontWeight: '400',
+    },
+    overlay: {
+      flex: 1,
+      backgroundColor: COLORS.overlayBg,
+      justifyContent: 'flex-end',
+    },
+    calendarCard: {
+      backgroundColor: COLORS.card,
+      borderTopLeftRadius: 24,
+      borderTopRightRadius: 24,
+      padding: 20,
+      paddingBottom: 36,
+      borderTopWidth: 1,
+      borderColor: COLORS.cardBorder,
+    },
+    modalHeader: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      marginBottom: 12,
+    },
+    modalTitle: {
+      fontSize: 16,
+      fontWeight: '800',
+      color: COLORS.textPrimary,
+    },
+    closeBtn: {
+      padding: 6,
+      backgroundColor: COLORS.chipBg,
+      borderRadius: 999,
+    },
+    presetsRow: {
+      flexDirection: 'row',
+      gap: 8,
+      marginBottom: 16,
+    },
+    presetChip: {
+      flex: 1,
+      paddingVertical: 8,
+      backgroundColor: COLORS.primarySoft,
+      borderRadius: 10,
+      alignItems: 'center',
+      borderWidth: 1,
+      borderColor: COLORS.primaryTint,
+    },
+    presetChipText: {
+      color: COLORS.primaryDark,
+      fontSize: 12,
+      fontWeight: '700',
+    },
+    monthNavRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      marginBottom: 14,
+      paddingHorizontal: 6,
+    },
+    navArrowBtn: {
+      padding: 6,
+      backgroundColor: COLORS.chipBg,
+      borderRadius: 8,
+    },
+    monthNavTitle: {
+      fontSize: 15,
+      fontWeight: '800',
+      color: COLORS.textPrimary,
+    },
+    daysHeaderRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-around',
+      marginBottom: 8,
+    },
+    dayHeaderCell: {
+      width: 38,
+      textAlign: 'center',
+      fontSize: 11,
+      fontWeight: '700',
+      color: COLORS.textSecondary,
+    },
+    gridContainer: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+    },
+    dayCell: {
+      width: '14.28%',
+      height: 42,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderRadius: 21,
+      marginVertical: 2,
+    },
+    dayCellSelected: {
+      backgroundColor: COLORS.primaryBtn,
+    },
+    dayCellText: {
+      fontSize: 13,
+      fontWeight: '600',
+      color: COLORS.textPrimary,
+    },
+    dayCellPastText: {
+      color: COLORS.isDark ? '#475569' : '#CBD5E1',
+    },
+    dayCellSelectedText: {
+      color: '#FFFFFF',
+      fontWeight: '800',
+    },
+    footerRow: {
+      marginTop: 16,
+      alignItems: 'center',
+    },
+    clearBtn: {
+      paddingVertical: 8,
+      paddingHorizontal: 16,
+    },
+    clearBtnText: {
+      fontSize: 12,
+      color: COLORS.textMuted,
+      fontWeight: '600',
+    },
+  });
 

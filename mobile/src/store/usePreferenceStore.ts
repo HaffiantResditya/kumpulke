@@ -9,6 +9,7 @@ interface PersistedPreferences {
   reminderEnabled: boolean;
   reminderHour: number;
   reminderMinute: number;
+  darkMode: boolean;
 }
 
 async function readPersisted(): Promise<Partial<PersistedPreferences> | null> {
@@ -47,12 +48,25 @@ interface PreferenceStore {
   reminderEnabled: boolean;
   reminderHour: number;
   reminderMinute: number;
+  darkMode: boolean;
   isHydrated: boolean;
   loadPreferences: () => Promise<void>;
   toggleHideBalance: () => void;
   setHideBalance: (val: boolean) => void;
   setReminderEnabled: (val: boolean) => void;
   setReminderTime: (hour: number, minute: number) => void;
+  toggleDarkMode: () => void;
+  setDarkMode: (val: boolean) => void;
+}
+
+function persistSnapshot(state: PreferenceStore) {
+  writePersisted({
+    hideBalance: state.hideBalance,
+    reminderEnabled: state.reminderEnabled,
+    reminderHour: state.reminderHour,
+    reminderMinute: state.reminderMinute,
+    darkMode: state.darkMode,
+  });
 }
 
 export const usePreferenceStore = create<PreferenceStore>((set, get) => ({
@@ -60,6 +74,7 @@ export const usePreferenceStore = create<PreferenceStore>((set, get) => ({
   reminderEnabled: false,
   reminderHour: 20,
   reminderMinute: 0,
+  darkMode: false,
   isHydrated: false,
 
   loadPreferences: async () => {
@@ -76,6 +91,7 @@ export const usePreferenceStore = create<PreferenceStore>((set, get) => ({
           typeof saved.reminderMinute === 'number' && saved.reminderMinute >= 0 && saved.reminderMinute <= 59
             ? saved.reminderMinute
             : 0,
+        darkMode: typeof saved.darkMode === 'boolean' ? saved.darkMode : false,
         isHydrated: true,
       });
     } else {
@@ -84,49 +100,34 @@ export const usePreferenceStore = create<PreferenceStore>((set, get) => ({
   },
 
   toggleHideBalance: () => {
-    const next = !get().hideBalance;
-    set({ hideBalance: next });
-    const s = get();
-    writePersisted({
-      hideBalance: next,
-      reminderEnabled: s.reminderEnabled,
-      reminderHour: s.reminderHour,
-      reminderMinute: s.reminderMinute,
-    });
+    set((state) => ({ hideBalance: !state.hideBalance }));
+    persistSnapshot(get());
   },
 
   setHideBalance: (val: boolean) => {
     set({ hideBalance: val });
-    const s = get();
-    writePersisted({
-      hideBalance: val,
-      reminderEnabled: s.reminderEnabled,
-      reminderHour: s.reminderHour,
-      reminderMinute: s.reminderMinute,
-    });
+    persistSnapshot(get());
   },
 
   setReminderEnabled: (val: boolean) => {
     set({ reminderEnabled: val });
-    const s = get();
-    writePersisted({
-      hideBalance: s.hideBalance,
-      reminderEnabled: val,
-      reminderHour: s.reminderHour,
-      reminderMinute: s.reminderMinute,
-    });
+    persistSnapshot(get());
   },
 
   setReminderTime: (hour: number, minute: number) => {
     const safeHour = Math.max(0, Math.min(23, hour));
     const safeMinute = Math.max(0, Math.min(59, minute));
     set({ reminderHour: safeHour, reminderMinute: safeMinute });
-    const s = get();
-    writePersisted({
-      hideBalance: s.hideBalance,
-      reminderEnabled: s.reminderEnabled,
-      reminderHour: safeHour,
-      reminderMinute: safeMinute,
-    });
+    persistSnapshot(get());
+  },
+
+  toggleDarkMode: () => {
+    set((state) => ({ darkMode: !state.darkMode }));
+    persistSnapshot(get());
+  },
+
+  setDarkMode: (val: boolean) => {
+    set({ darkMode: val });
+    persistSnapshot(get());
   },
 }));

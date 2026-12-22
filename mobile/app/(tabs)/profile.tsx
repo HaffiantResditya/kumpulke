@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
   View,
   Text,
@@ -34,8 +34,10 @@ import {
   BellRing,
   ChevronUp,
   ChevronDown,
+  Moon,
+  Sun,
 } from 'lucide-react-native';
-import { COLORS, SHADOWS } from '../../src/constants/theme';
+import { ThemeColors, useAppTheme } from '../../src/constants/theme';
 import { useAuthStore } from '../../src/store/useAuthStore';
 import { useGoalStore } from '../../src/store/useGoalStore';
 import { usePreferenceStore } from '../../src/store/usePreferenceStore';
@@ -68,7 +70,11 @@ export default function ProfileScreen() {
     reminderHour,
     reminderMinute,
     setReminderTime,
+    darkMode,
+    setDarkMode,
   } = usePreferenceStore();
+  const { colors, shadows } = useAppTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
 
   // Modal States
   const [showLogoutModal, setShowLogoutModal] = useState(false);
@@ -247,7 +253,7 @@ export default function ProfileScreen() {
         <Text style={styles.pageTitle}>Profil & Pengaturan</Text>
 
         {/* User Card Utama */}
-        <View style={[styles.userCard, SHADOWS.card]}>
+        <View style={[styles.userCard, shadows.card]}>
           <View style={styles.avatarBig}>
             <Text style={styles.avatarBigText}>
               {(user?.name || 'U').charAt(0).toUpperCase()}
@@ -264,23 +270,23 @@ export default function ProfileScreen() {
             onPress={handleOpenEdit}
             activeOpacity={0.8}
           >
-            <Edit3 size={14} color={COLORS.primary} style={{ marginRight: 6 }} />
+            <Edit3 size={14} color={colors.primary} style={{ marginRight: 6 }} />
             <Text style={styles.editProfileText}>Edit Informasi Profil</Text>
           </TouchableOpacity>
         </View>
 
         {/* Portofolio Finansial Ringkas */}
-        <View style={[styles.statsCard, SHADOWS.card]}>
+        <View style={[styles.statsCard, shadows.card]}>
           <Text style={styles.sectionHeaderTitle}>Ringkasan Tabungan Impian</Text>
           <View style={styles.statsRow}>
             <View style={styles.statBox}>
-              <Target size={22} color={COLORS.primary} />
+              <Target size={22} color={colors.primary} />
               <Text style={styles.statNumber}>{activeGoals}</Text>
               <Text style={styles.statDesc}>Target Berjalan</Text>
             </View>
             <View style={styles.divider} />
             <View style={styles.statBox}>
-              <CheckCircle2 size={22} color="#059669" />
+              <CheckCircle2 size={22} color={colors.primary} />
               <Text style={styles.statNumber}>{completedGoals}</Text>
               <Text style={styles.statDesc}>Target Selesai</Text>
             </View>
@@ -296,10 +302,10 @@ export default function ProfileScreen() {
         </View>
 
         {/* Lencana Pencapaian (Milestone Badges) */}
-        <View style={[styles.badgesCard, SHADOWS.card]}>
+        <View style={[styles.badgesCard, shadows.card]}>
           <View style={styles.badgesCardHeader}>
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-              <Award size={20} color={COLORS.primary} style={{ marginRight: 8 }} />
+              <Award size={20} color={colors.primary} style={{ marginRight: 8 }} />
               <Text style={styles.sectionHeaderTitle}>Lencana Prestasi Finansial</Text>
             </View>
           </View>
@@ -396,16 +402,40 @@ export default function ProfileScreen() {
         </View>
 
         {/* Preferensi & Tampilan */}
-        <View style={[styles.settingsCard, SHADOWS.card]}>
+        <View style={[styles.settingsCard, shadows.card]}>
           <Text style={styles.sectionHeaderTitle}>Preferensi Aplikasi</Text>
+
+          {/* Toggle Mode Gelap */}
+          <View style={styles.settingRow}>
+            <View style={styles.settingLeft}>
+              {darkMode ? (
+                <Moon size={18} color={colors.primary} style={{ marginRight: 12 }} />
+              ) : (
+                <Sun size={18} color={colors.primary} style={{ marginRight: 12 }} />
+              )}
+              <View>
+                <Text style={styles.settingLabel}>Mode Gelap (Dark Mode)</Text>
+                <Text style={styles.settingSub}>Tampilan gelap yang nyaman di mata</Text>
+              </View>
+            </View>
+            <Switch
+              testID="switch-dark-mode"
+              value={darkMode}
+              onValueChange={setDarkMode}
+              trackColor={{ false: colors.cardBorder, true: colors.primaryTint }}
+              thumbColor={darkMode ? colors.primary : '#FFFFFF'}
+            />
+          </View>
+
+          <View style={styles.settingDivider} />
 
           {/* Toggle Sembunyikan Nominal Saldo */}
           <View style={styles.settingRow}>
             <View style={styles.settingLeft}>
               {hideBalance ? (
-                <EyeOff size={18} color={COLORS.primary} style={{ marginRight: 12 }} />
+                <EyeOff size={18} color={colors.primary} style={{ marginRight: 12 }} />
               ) : (
-                <Eye size={18} color={COLORS.primary} style={{ marginRight: 12 }} />
+                <Eye size={18} color={colors.primary} style={{ marginRight: 12 }} />
               )}
               <View>
                 <Text style={styles.settingLabel}>Sembunyikan Saldo Tabungan</Text>
@@ -415,8 +445,8 @@ export default function ProfileScreen() {
             <Switch
               value={hideBalance}
               onValueChange={setHideBalance}
-              trackColor={{ false: '#E2E8F0', true: COLORS.primarySoft }}
-              thumbColor={hideBalance ? COLORS.primary : '#FFFFFF'}
+              trackColor={{ false: colors.cardBorder, true: colors.primaryTint }}
+              thumbColor={hideBalance ? colors.primary : '#FFFFFF'}
             />
           </View>
 
@@ -425,7 +455,7 @@ export default function ProfileScreen() {
           {/* Toggle Notifikasi Pengingat */}
           <View style={styles.settingRow}>
             <View style={styles.settingLeft}>
-              <Bell size={18} color={COLORS.primary} style={{ marginRight: 12 }} />
+              <Bell size={18} color={colors.primary} style={{ marginRight: 12 }} />
               <View>
                 <Text style={styles.settingLabel}>Pengingat Menabung Rutin</Text>
                 <Text style={styles.settingSub}>
@@ -440,8 +470,8 @@ export default function ProfileScreen() {
               value={reminderEnabled}
               onValueChange={handleToggleReminder}
               disabled={isScheduling}
-              trackColor={{ false: '#E2E8F0', true: COLORS.primarySoft }}
-              thumbColor={reminderEnabled ? COLORS.primary : '#FFFFFF'}
+              trackColor={{ false: colors.cardBorder, true: colors.primaryTint }}
+              thumbColor={reminderEnabled ? colors.primary : '#FFFFFF'}
             />
           </View>
 
@@ -449,7 +479,7 @@ export default function ProfileScreen() {
             <View style={styles.reminderPanel}>
               <View style={styles.reminderScheduleRow}>
                 <View style={styles.reminderScheduleLeft}>
-                  <Clock size={16} color={COLORS.primaryDark} style={{ marginRight: 8 }} />
+                  <Clock size={16} color={colors.primaryDark} style={{ marginRight: 8 }} />
                   <View>
                     <Text style={styles.reminderScheduleLabel}>Jam Pengingat Harian</Text>
                     <Text style={styles.reminderScheduleTime}>
@@ -474,7 +504,7 @@ export default function ProfileScreen() {
                   onPress={handleTestNotification}
                   activeOpacity={0.8}
                 >
-                  <BellRing size={14} color={COLORS.primaryDark} style={{ marginRight: 6 }} />
+                  <BellRing size={14} color={colors.primaryDark} style={{ marginRight: 6 }} />
                   <Text style={styles.testNotifText}>Tes Notifikasi</Text>
                 </TouchableOpacity>
 
@@ -487,7 +517,7 @@ export default function ProfileScreen() {
                   }}
                   activeOpacity={0.8}
                 >
-                  <MessageCircle size={14} color="#15803D" style={{ marginRight: 6 }} />
+                  <MessageCircle size={14} color={colors.primaryDark} style={{ marginRight: 6 }} />
                   <Text style={styles.waReminderText}>
                     {normalizeIndonesianPhone(user?.phoneNumber) ? 'Kirim WA' : 'Share WA'}
                   </Text>
@@ -498,7 +528,7 @@ export default function ProfileScreen() {
         </View>
 
         {/* Keamanan & Pusat Bantuan */}
-        <View style={[styles.settingsCard, SHADOWS.card]}>
+        <View style={[styles.settingsCard, shadows.card]}>
           <Text style={styles.sectionHeaderTitle}>Bantuan & Keamanan</Text>
 
           <TouchableOpacity
@@ -507,7 +537,7 @@ export default function ProfileScreen() {
             activeOpacity={0.7}
           >
             <View style={styles.settingLeft}>
-              <HelpCircle size={18} color={COLORS.primary} style={{ marginRight: 12 }} />
+              <HelpCircle size={18} color={colors.primary} style={{ marginRight: 12 }} />
               <View>
                 <Text style={styles.settingLabel}>Pusat Bantuan & FAQ</Text>
                 <Text style={styles.settingSub}>Pertanyaan umum seputar fitur Kumpulke</Text>
@@ -520,7 +550,7 @@ export default function ProfileScreen() {
 
           <View style={styles.menuRow}>
             <View style={styles.settingLeft}>
-              <Lock size={18} color="#059669" style={{ marginRight: 12 }} />
+              <Lock size={18} color={colors.primary} style={{ marginRight: 12 }} />
               <View>
                 <Text style={styles.settingLabel}>Keamanan Data Terenkripsi</Text>
                 <Text style={styles.settingSub}>Supabase RLS & Cloud Storage Singapore</Text>
@@ -532,7 +562,7 @@ export default function ProfileScreen() {
 
           <View style={styles.menuRow}>
             <View style={styles.settingLeft}>
-              <Info size={18} color={COLORS.textSecondary} style={{ marginRight: 12 }} />
+              <Info size={18} color={colors.textSecondary} style={{ marginRight: 12 }} />
               <View>
                 <Text style={styles.settingLabel}>Versi Aplikasi</Text>
                 <Text style={styles.settingSub}>Kumpulke v1.0.0 (Production Build)</Text>
@@ -548,7 +578,7 @@ export default function ProfileScreen() {
           onPress={() => setShowLogoutModal(true)}
           activeOpacity={0.8}
         >
-          <LogOut size={18} color={COLORS.danger} style={{ marginRight: 8 }} />
+          <LogOut size={18} color={colors.danger} style={{ marginRight: 8 }} />
           <Text style={styles.logoutText}>Keluar dari Akun</Text>
         </TouchableOpacity>
       </ScrollView>
@@ -560,7 +590,7 @@ export default function ProfileScreen() {
             <View style={styles.modalHeaderRow}>
               <Text style={styles.modalTitle}>Edit Informasi Profil</Text>
               <TouchableOpacity onPress={() => setShowEditModal(false)}>
-                <X size={20} color="#64748B" />
+                <X size={20} color={colors.textSecondary} />
               </TouchableOpacity>
             </View>
 
@@ -570,7 +600,7 @@ export default function ProfileScreen() {
               value={editName}
               onChangeText={setEditName}
               placeholder="Masukkan nama lengkap"
-              placeholderTextColor="#94A3B8"
+              placeholderTextColor={colors.textMuted}
             />
 
             <Text style={styles.inputLabel}>Nomor WhatsApp / HP</Text>
@@ -580,7 +610,7 @@ export default function ProfileScreen() {
               onChangeText={setEditPhone}
               placeholder="Contoh: 081234567890"
               keyboardType="phone-pad"
-              placeholderTextColor="#94A3B8"
+              placeholderTextColor={colors.textMuted}
             />
 
             <View style={styles.modalBtnRow}>
@@ -614,11 +644,11 @@ export default function ProfileScreen() {
           <View style={styles.faqModalBox}>
             <View style={styles.modalHeaderRow}>
               <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                <HelpCircle size={20} color={COLORS.primary} style={{ marginRight: 8 }} />
+                <HelpCircle size={20} color={colors.primary} style={{ marginRight: 8 }} />
                 <Text style={styles.modalTitle}>Pusat Bantuan Kumpulke</Text>
               </View>
               <TouchableOpacity onPress={() => setShowFaqModal(false)}>
-                <X size={20} color="#64748B" />
+                <X size={20} color={colors.textSecondary} />
               </TouchableOpacity>
             </View>
 
@@ -666,11 +696,11 @@ export default function ProfileScreen() {
           <View style={styles.editModalBox}>
             <View style={styles.modalHeaderRow}>
               <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                <Clock size={18} color={COLORS.primary} style={{ marginRight: 8 }} />
+                <Clock size={18} color={colors.primary} style={{ marginRight: 8 }} />
                 <Text style={styles.modalTitle}>Atur Jam Pengingat</Text>
               </View>
               <TouchableOpacity onPress={() => setShowTimeModal(false)}>
-                <X size={20} color="#64748B" />
+                <X size={20} color={colors.textSecondary} />
               </TouchableOpacity>
             </View>
 
@@ -713,14 +743,14 @@ export default function ProfileScreen() {
                   style={styles.stepperBtn}
                   onPress={() => setDraftHour((h) => (h + 1) % 24)}
                 >
-                  <ChevronUp size={22} color={COLORS.primary} />
+                  <ChevronUp size={22} color={colors.primary} />
                 </TouchableOpacity>
                 <Text style={styles.stepperValue}>{String(draftHour).padStart(2, '0')}</Text>
                 <TouchableOpacity
                   style={styles.stepperBtn}
                   onPress={() => setDraftHour((h) => (h + 23) % 24)}
                 >
-                  <ChevronDown size={22} color={COLORS.primary} />
+                  <ChevronDown size={22} color={colors.primary} />
                 </TouchableOpacity>
               </View>
 
@@ -732,14 +762,14 @@ export default function ProfileScreen() {
                   style={styles.stepperBtn}
                   onPress={() => setDraftMinute((m) => (m + 5) % 60)}
                 >
-                  <ChevronUp size={22} color={COLORS.primary} />
+                  <ChevronUp size={22} color={colors.primary} />
                 </TouchableOpacity>
                 <Text style={styles.stepperValue}>{String(draftMinute).padStart(2, '0')}</Text>
                 <TouchableOpacity
                   style={styles.stepperBtn}
                   onPress={() => setDraftMinute((m) => (m + 55) % 60)}
                 >
-                  <ChevronDown size={22} color={COLORS.primary} />
+                  <ChevronDown size={22} color={colors.primary} />
                 </TouchableOpacity>
               </View>
             </View>
@@ -775,7 +805,7 @@ export default function ProfileScreen() {
         <View style={styles.modalOverlay}>
           <View style={styles.modalBox}>
             <View style={styles.logoutIconCircle}>
-              <LogOut size={24} color={COLORS.danger} />
+              <LogOut size={24} color={colors.danger} />
             </View>
             <Text style={styles.modalTitle}>Keluar dari Akun?</Text>
             <Text style={styles.modalDesc}>
@@ -803,558 +833,565 @@ export default function ProfileScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: COLORS.background,
-  },
-  scrollContent: {
-    padding: 20,
-    paddingTop: 54,
-    paddingBottom: 115,
-  },
-  pageTitle: {
-    fontSize: 22,
-    fontWeight: '800',
-    color: COLORS.textPrimary,
-    marginBottom: 16,
-  },
-  userCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 20,
-    padding: 24,
-    alignItems: 'center',
-    marginBottom: 16,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-  },
-  avatarBig: {
-    width: 68,
-    height: 68,
-    borderRadius: 34,
-    backgroundColor: COLORS.primarySoft,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 12,
-  },
-  avatarBigText: {
-    fontSize: 28,
-    fontWeight: '800',
-    color: COLORS.primary,
-  },
-  userName: {
-    fontSize: 18,
-    fontWeight: '800',
-    color: COLORS.textPrimary,
-  },
-  userEmail: {
-    fontSize: 12,
-    color: COLORS.textSecondary,
-    marginTop: 2,
-  },
-  userPhone: {
-    fontSize: 12,
-    color: COLORS.textSecondary,
-    marginTop: 2,
-  },
-  verifiedBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#ECFDF5',
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 12,
-    marginTop: 8,
-    borderWidth: 1,
-    borderColor: '#A7F3D0',
-  },
-  verifiedText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#065F46',
-  },
-  editProfileBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: 14,
-    paddingHorizontal: 14,
-    paddingVertical: 7,
-    borderRadius: 10,
-    backgroundColor: '#F1F5F9',
-  },
-  editProfileText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: COLORS.primary,
-  },
-  sectionHeaderTitle: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: COLORS.textPrimary,
-    marginBottom: 12,
-  },
-  statsCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 18,
-    padding: 18,
-    marginBottom: 16,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-  },
-  statsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  statBox: {
-    flex: 1,
-    alignItems: 'center',
-  },
-  divider: {
-    width: 1,
-    height: 40,
-    backgroundColor: '#E2E8F0',
-  },
-  statNumber: {
-    fontSize: 16,
-    fontWeight: '800',
-    color: COLORS.textPrimary,
-    marginTop: 6,
-  },
-  statDesc: {
-    fontSize: 11,
-    color: COLORS.textSecondary,
-    marginTop: 2,
-    textAlign: 'center',
-  },
-  badgesCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 18,
-    padding: 18,
-    marginBottom: 16,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-  },
-  badgesCardHeader: {
-    marginBottom: 6,
-  },
-  badgesGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 10,
-  },
-  badgeItem: {
-    width: '48%',
-    borderRadius: 14,
-    padding: 12,
-    alignItems: 'center',
-    borderWidth: 1,
-  },
-  badgeUnlocked: {
-    backgroundColor: '#F0FDF4',
-    borderColor: '#BBF7D0',
-  },
-  badgeLocked: {
-    backgroundColor: '#F8FAFC',
-    borderColor: '#E2E8F0',
-    opacity: 0.7,
-  },
-  badgeIconCircle: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 6,
-  },
-  badgeIconUnlocked: {
-    backgroundColor: COLORS.primary,
-  },
-  badgeIconLocked: {
-    backgroundColor: '#E2E8F0',
-  },
-  badgeName: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: COLORS.textPrimary,
-    textAlign: 'center',
-  },
-  badgeStatusText: {
-    fontSize: 10,
-    fontWeight: '700',
-    marginTop: 2,
-    color: COLORS.primary,
-  },
-  badgeDesc: {
-    fontSize: 10,
-    color: COLORS.textSecondary,
-    textAlign: 'center',
-    marginTop: 2,
-  },
-  settingsCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 18,
-    padding: 18,
-    marginBottom: 16,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-  },
-  settingRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingVertical: 4,
-  },
-  settingLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flex: 1,
-    marginRight: 10,
-  },
-  settingLabel: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: COLORS.textPrimary,
-  },
-  settingSub: {
-    fontSize: 11,
-    color: COLORS.textSecondary,
-    marginTop: 2,
-  },
-  settingDivider: {
-    height: 1,
-    backgroundColor: '#F1F5F9',
-    marginVertical: 12,
-  },
-  waReminderBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#F0FDF4',
-    borderWidth: 1,
-    borderColor: '#86EFAC',
-    borderRadius: 12,
-    paddingVertical: 10,
-    marginTop: 12,
-  },
-  waReminderText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#15803D',
-  },
-  reminderPanel: {
-    marginTop: 12,
-    backgroundColor: '#F8FAFC',
-    borderRadius: 14,
-    padding: 12,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-  },
-  reminderScheduleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  reminderScheduleLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  reminderScheduleLabel: {
-    fontSize: 11,
-    color: COLORS.textSecondary,
-    fontWeight: '600',
-  },
-  reminderScheduleTime: {
-    fontSize: 16,
-    fontWeight: '800',
-    color: COLORS.textPrimary,
-    marginTop: 1,
-  },
-  changeTimeBtn: {
-    backgroundColor: COLORS.primary,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: 10,
-  },
-  changeTimeBtnText: {
-    color: '#FFFFFF',
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  reminderActionsRow: {
-    flexDirection: 'row',
-    gap: 8,
-    marginTop: 10,
-  },
-  testNotifBtn: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: COLORS.primarySoft,
-    borderWidth: 1,
-    borderColor: COLORS.primaryTint,
-    borderRadius: 10,
-    paddingVertical: 9,
-  },
-  testNotifText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: COLORS.primaryDark,
-  },
-  waReminderSmallBtn: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#F0FDF4',
-    borderWidth: 1,
-    borderColor: '#86EFAC',
-    borderRadius: 10,
-    paddingVertical: 9,
-  },
-  timeModalSub: {
-    fontSize: 12,
-    color: COLORS.textSecondary,
-    lineHeight: 18,
-    marginBottom: 14,
-  },
-  timePresetsRow: {
-    flexDirection: 'row',
-    gap: 6,
-    marginBottom: 16,
-  },
-  timePresetChip: {
-    flex: 1,
-    paddingVertical: 7,
-    borderRadius: 10,
-    backgroundColor: '#F1F5F9',
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-  },
-  timePresetChipActive: {
-    backgroundColor: COLORS.primarySoft,
-    borderColor: COLORS.primary,
-  },
-  timePresetChipText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: COLORS.textSecondary,
-  },
-  timePresetChipTextActive: {
-    color: COLORS.primaryDark,
-  },
-  stepperContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#F8FAFC',
-    borderRadius: 16,
-    paddingVertical: 14,
-    paddingHorizontal: 20,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    marginBottom: 16,
-  },
-  stepperCol: {
-    alignItems: 'center',
-    width: 84,
-  },
-  stepperLabel: {
-    fontSize: 10,
-    fontWeight: '800',
-    color: COLORS.textSecondary,
-    letterSpacing: 0.6,
-    marginBottom: 6,
-  },
-  stepperBtn: {
-    width: 44,
-    height: 36,
-    borderRadius: 10,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  stepperValue: {
-    fontSize: 32,
-    fontWeight: '800',
-    color: COLORS.textPrimary,
-    marginVertical: 8,
-  },
-  stepperColon: {
-    fontSize: 28,
-    fontWeight: '800',
-    color: COLORS.textSecondary,
-    marginHorizontal: 12,
-    marginTop: 18,
-  },
-  menuRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingVertical: 4,
-  },
-  menuArrow: {
-    fontSize: 20,
-    color: '#94A3B8',
-    fontWeight: '600',
-  },
-  logoutBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#FEE2E2',
-    paddingVertical: 14,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: '#FECACA',
-    marginTop: 4,
-  },
-  logoutText: {
-    color: COLORS.danger,
-    fontSize: 14,
-    fontWeight: '700',
-  },
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 20,
-  },
-  modalBox: {
-    width: '100%',
-    backgroundColor: '#FFFFFF',
-    borderRadius: 20,
-    padding: 22,
-    alignItems: 'center',
-  },
-  logoutIconCircle: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
-    backgroundColor: '#FEE2E2',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 12,
-  },
-  modalTitle: {
-    fontSize: 16,
-    fontWeight: '800',
-    color: COLORS.textPrimary,
-  },
-  modalDesc: {
-    fontSize: 13,
-    color: COLORS.textSecondary,
-    textAlign: 'center',
-    marginTop: 8,
-    marginBottom: 18,
-    lineHeight: 18,
-  },
-  modalBtnRow: {
-    flexDirection: 'row',
-    width: '100%',
-    gap: 10,
-    marginTop: 8,
-  },
-  modalCancelBtn: {
-    flex: 1,
-    paddingVertical: 12,
-    borderRadius: 12,
-    backgroundColor: '#F1F5F9',
-    alignItems: 'center',
-  },
-  modalCancelText: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: COLORS.textSecondary,
-  },
-  modalConfirmBtn: {
-    flex: 1,
-    paddingVertical: 12,
-    borderRadius: 12,
-    backgroundColor: COLORS.danger,
-    alignItems: 'center',
-  },
-  modalConfirmText: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#FFFFFF',
-  },
-  editModalBox: {
-    width: '100%',
-    backgroundColor: '#FFFFFF',
-    borderRadius: 20,
-    padding: 22,
-  },
-  modalHeaderRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 16,
-  },
-  inputLabel: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: COLORS.textPrimary,
-    marginBottom: 6,
-  },
-  textInput: {
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    fontSize: 13,
-    backgroundColor: '#F8FAFC',
-    marginBottom: 14,
-    color: COLORS.textPrimary,
-  },
-  modalSaveBtn: {
-    flex: 1,
-    paddingVertical: 12,
-    borderRadius: 12,
-    backgroundColor: COLORS.primary,
-    alignItems: 'center',
-  },
-  modalSaveText: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#FFFFFF',
-  },
-  faqModalBox: {
-    width: '100%',
-    backgroundColor: '#FFFFFF',
-    borderRadius: 20,
-    padding: 22,
-  },
-  faqItem: {
-    marginBottom: 14,
-  },
-  faqQ: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: COLORS.textPrimary,
-    marginBottom: 4,
-  },
-  faqA: {
-    fontSize: 12,
-    color: COLORS.textSecondary,
-    lineHeight: 18,
-  },
-  faqCloseBtn: {
-    backgroundColor: COLORS.primary,
-    borderRadius: 12,
-    paddingVertical: 12,
-    alignItems: 'center',
-    marginTop: 14,
-  },
-  faqCloseText: {
-    color: '#FFFFFF',
-    fontSize: 13,
-    fontWeight: '700',
-  },
-});
+const createStyles = (COLORS: ThemeColors) =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: COLORS.background,
+    },
+    scrollContent: {
+      padding: 20,
+      paddingTop: 54,
+      paddingBottom: 115,
+    },
+    pageTitle: {
+      fontSize: 22,
+      fontWeight: '800',
+      color: COLORS.textPrimary,
+      marginBottom: 16,
+    },
+    userCard: {
+      backgroundColor: COLORS.card,
+      borderRadius: 20,
+      padding: 24,
+      alignItems: 'center',
+      marginBottom: 16,
+      borderWidth: 1,
+      borderColor: COLORS.cardBorder,
+    },
+    avatarBig: {
+      width: 68,
+      height: 68,
+      borderRadius: 34,
+      backgroundColor: COLORS.primarySoft,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginBottom: 12,
+    },
+    avatarBigText: {
+      fontSize: 28,
+      fontWeight: '800',
+      color: COLORS.primary,
+    },
+    userName: {
+      fontSize: 18,
+      fontWeight: '800',
+      color: COLORS.textPrimary,
+    },
+    userEmail: {
+      fontSize: 12,
+      color: COLORS.textSecondary,
+      marginTop: 2,
+    },
+    userPhone: {
+      fontSize: 12,
+      color: COLORS.textSecondary,
+      marginTop: 2,
+    },
+    verifiedBadge: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: COLORS.primarySoft,
+      paddingHorizontal: 10,
+      paddingVertical: 4,
+      borderRadius: 12,
+      marginTop: 8,
+      borderWidth: 1,
+      borderColor: COLORS.primaryTint,
+    },
+    verifiedText: {
+      fontSize: 11,
+      fontWeight: '700',
+      color: COLORS.primaryDark,
+    },
+    editProfileBtn: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginTop: 14,
+      paddingHorizontal: 14,
+      paddingVertical: 7,
+      borderRadius: 10,
+      backgroundColor: COLORS.chipBg,
+    },
+    editProfileText: {
+      fontSize: 12,
+      fontWeight: '700',
+      color: COLORS.primary,
+    },
+    sectionHeaderTitle: {
+      fontSize: 14,
+      fontWeight: '700',
+      color: COLORS.textPrimary,
+      marginBottom: 12,
+    },
+    statsCard: {
+      backgroundColor: COLORS.card,
+      borderRadius: 18,
+      padding: 18,
+      marginBottom: 16,
+      borderWidth: 1,
+      borderColor: COLORS.cardBorder,
+    },
+    statsRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+    },
+    statBox: {
+      flex: 1,
+      alignItems: 'center',
+    },
+    divider: {
+      width: 1,
+      height: 40,
+      backgroundColor: COLORS.cardBorder,
+    },
+    statNumber: {
+      fontSize: 16,
+      fontWeight: '800',
+      color: COLORS.textPrimary,
+      marginTop: 6,
+    },
+    statDesc: {
+      fontSize: 11,
+      color: COLORS.textSecondary,
+      marginTop: 2,
+      textAlign: 'center',
+    },
+    badgesCard: {
+      backgroundColor: COLORS.card,
+      borderRadius: 18,
+      padding: 18,
+      marginBottom: 16,
+      borderWidth: 1,
+      borderColor: COLORS.cardBorder,
+    },
+    badgesCardHeader: {
+      marginBottom: 6,
+    },
+    badgesGrid: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 10,
+    },
+    badgeItem: {
+      width: '48%',
+      borderRadius: 14,
+      padding: 12,
+      alignItems: 'center',
+      borderWidth: 1,
+    },
+    badgeUnlocked: {
+      backgroundColor: COLORS.primarySoft,
+      borderColor: COLORS.primaryTint,
+    },
+    badgeLocked: {
+      backgroundColor: COLORS.cardSecondary,
+      borderColor: COLORS.cardBorder,
+      opacity: 0.75,
+    },
+    badgeIconCircle: {
+      width: 40,
+      height: 40,
+      borderRadius: 20,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginBottom: 6,
+    },
+    badgeIconUnlocked: {
+      backgroundColor: COLORS.primaryBtn,
+    },
+    badgeIconLocked: {
+      backgroundColor: COLORS.progressTrack,
+    },
+    badgeName: {
+      fontSize: 12,
+      fontWeight: '700',
+      color: COLORS.textPrimary,
+      textAlign: 'center',
+    },
+    badgeStatusText: {
+      fontSize: 10,
+      fontWeight: '700',
+      marginTop: 2,
+      color: COLORS.primary,
+    },
+    badgeDesc: {
+      fontSize: 10,
+      color: COLORS.textSecondary,
+      textAlign: 'center',
+      marginTop: 2,
+    },
+    settingsCard: {
+      backgroundColor: COLORS.card,
+      borderRadius: 18,
+      padding: 18,
+      marginBottom: 16,
+      borderWidth: 1,
+      borderColor: COLORS.cardBorder,
+    },
+    settingRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      paddingVertical: 4,
+    },
+    settingLeft: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      flex: 1,
+      marginRight: 10,
+    },
+    settingLabel: {
+      fontSize: 13,
+      fontWeight: '700',
+      color: COLORS.textPrimary,
+    },
+    settingSub: {
+      fontSize: 11,
+      color: COLORS.textSecondary,
+      marginTop: 2,
+    },
+    settingDivider: {
+      height: 1,
+      backgroundColor: COLORS.divider,
+      marginVertical: 12,
+    },
+    waReminderBtn: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: COLORS.primarySoft,
+      borderWidth: 1,
+      borderColor: COLORS.primaryTint,
+      borderRadius: 12,
+      paddingVertical: 10,
+      marginTop: 12,
+    },
+    waReminderText: {
+      fontSize: 12,
+      fontWeight: '700',
+      color: COLORS.primaryDark,
+    },
+    reminderPanel: {
+      marginTop: 12,
+      backgroundColor: COLORS.cardSecondary,
+      borderRadius: 14,
+      padding: 12,
+      borderWidth: 1,
+      borderColor: COLORS.cardBorder,
+    },
+    reminderScheduleRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+    },
+    reminderScheduleLeft: {
+      flexDirection: 'row',
+      alignItems: 'center',
+    },
+    reminderScheduleLabel: {
+      fontSize: 11,
+      color: COLORS.textSecondary,
+      fontWeight: '600',
+    },
+    reminderScheduleTime: {
+      fontSize: 16,
+      fontWeight: '800',
+      color: COLORS.textPrimary,
+      marginTop: 1,
+    },
+    changeTimeBtn: {
+      backgroundColor: COLORS.primaryBtn,
+      paddingHorizontal: 12,
+      paddingVertical: 7,
+      borderRadius: 10,
+    },
+    changeTimeBtnText: {
+      color: '#FFFFFF',
+      fontSize: 12,
+      fontWeight: '700',
+    },
+    reminderActionsRow: {
+      flexDirection: 'row',
+      gap: 8,
+      marginTop: 10,
+    },
+    testNotifBtn: {
+      flex: 1,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: COLORS.primarySoft,
+      borderWidth: 1,
+      borderColor: COLORS.primaryTint,
+      borderRadius: 10,
+      paddingVertical: 9,
+    },
+    testNotifText: {
+      fontSize: 12,
+      fontWeight: '700',
+      color: COLORS.primaryDark,
+    },
+    waReminderSmallBtn: {
+      flex: 1,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: COLORS.primarySoft,
+      borderWidth: 1,
+      borderColor: COLORS.primaryTint,
+      borderRadius: 10,
+      paddingVertical: 9,
+    },
+    timeModalSub: {
+      fontSize: 12,
+      color: COLORS.textSecondary,
+      lineHeight: 18,
+      marginBottom: 14,
+    },
+    timePresetsRow: {
+      flexDirection: 'row',
+      gap: 6,
+      marginBottom: 16,
+    },
+    timePresetChip: {
+      flex: 1,
+      paddingVertical: 7,
+      borderRadius: 10,
+      backgroundColor: COLORS.chipBg,
+      alignItems: 'center',
+      borderWidth: 1,
+      borderColor: COLORS.cardBorder,
+    },
+    timePresetChipActive: {
+      backgroundColor: COLORS.primarySoft,
+      borderColor: COLORS.primary,
+    },
+    timePresetChipText: {
+      fontSize: 11,
+      fontWeight: '700',
+      color: COLORS.textSecondary,
+    },
+    timePresetChipTextActive: {
+      color: COLORS.primaryDark,
+    },
+    stepperContainer: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: COLORS.cardSecondary,
+      borderRadius: 16,
+      paddingVertical: 14,
+      paddingHorizontal: 20,
+      borderWidth: 1,
+      borderColor: COLORS.cardBorder,
+      marginBottom: 16,
+    },
+    stepperCol: {
+      alignItems: 'center',
+      width: 84,
+    },
+    stepperLabel: {
+      fontSize: 10,
+      fontWeight: '800',
+      color: COLORS.textSecondary,
+      letterSpacing: 0.6,
+      marginBottom: 6,
+    },
+    stepperBtn: {
+      width: 44,
+      height: 36,
+      borderRadius: 10,
+      backgroundColor: COLORS.card,
+      borderWidth: 1,
+      borderColor: COLORS.cardBorder,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    stepperValue: {
+      fontSize: 32,
+      fontWeight: '800',
+      color: COLORS.textPrimary,
+      marginVertical: 8,
+    },
+    stepperColon: {
+      fontSize: 28,
+      fontWeight: '800',
+      color: COLORS.textSecondary,
+      marginHorizontal: 12,
+      marginTop: 18,
+    },
+    menuRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      paddingVertical: 4,
+    },
+    menuArrow: {
+      fontSize: 20,
+      color: COLORS.textMuted,
+      fontWeight: '600',
+    },
+    logoutBtn: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: COLORS.dangerBg,
+      paddingVertical: 14,
+      borderRadius: 14,
+      borderWidth: 1,
+      borderColor: COLORS.dangerBorder,
+      marginTop: 4,
+    },
+    logoutText: {
+      color: COLORS.danger,
+      fontSize: 14,
+      fontWeight: '700',
+    },
+    modalOverlay: {
+      flex: 1,
+      backgroundColor: COLORS.overlayBg,
+      justifyContent: 'center',
+      alignItems: 'center',
+      padding: 20,
+    },
+    modalBox: {
+      width: '100%',
+      backgroundColor: COLORS.card,
+      borderRadius: 20,
+      padding: 22,
+      alignItems: 'center',
+      borderWidth: 1,
+      borderColor: COLORS.cardBorder,
+    },
+    logoutIconCircle: {
+      width: 52,
+      height: 52,
+      borderRadius: 26,
+      backgroundColor: COLORS.dangerBg,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginBottom: 12,
+    },
+    modalTitle: {
+      fontSize: 16,
+      fontWeight: '800',
+      color: COLORS.textPrimary,
+    },
+    modalDesc: {
+      fontSize: 13,
+      color: COLORS.textSecondary,
+      textAlign: 'center',
+      marginTop: 8,
+      marginBottom: 18,
+      lineHeight: 18,
+    },
+    modalBtnRow: {
+      flexDirection: 'row',
+      width: '100%',
+      gap: 10,
+      marginTop: 8,
+    },
+    modalCancelBtn: {
+      flex: 1,
+      paddingVertical: 12,
+      borderRadius: 12,
+      backgroundColor: COLORS.chipBg,
+      alignItems: 'center',
+    },
+    modalCancelText: {
+      fontSize: 13,
+      fontWeight: '700',
+      color: COLORS.textSecondary,
+    },
+    modalConfirmBtn: {
+      flex: 1,
+      paddingVertical: 12,
+      borderRadius: 12,
+      backgroundColor: COLORS.dangerBtn,
+      alignItems: 'center',
+    },
+    modalConfirmText: {
+      fontSize: 13,
+      fontWeight: '700',
+      color: '#FFFFFF',
+    },
+    editModalBox: {
+      width: '100%',
+      backgroundColor: COLORS.card,
+      borderRadius: 20,
+      padding: 22,
+      borderWidth: 1,
+      borderColor: COLORS.cardBorder,
+    },
+    modalHeaderRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      marginBottom: 16,
+    },
+    inputLabel: {
+      fontSize: 12,
+      fontWeight: '700',
+      color: COLORS.textPrimary,
+      marginBottom: 6,
+    },
+    textInput: {
+      borderWidth: 1,
+      borderColor: COLORS.inputBorder,
+      borderRadius: 12,
+      paddingHorizontal: 14,
+      paddingVertical: 10,
+      fontSize: 13,
+      backgroundColor: COLORS.inputBg,
+      marginBottom: 14,
+      color: COLORS.textPrimary,
+    },
+    modalSaveBtn: {
+      flex: 1,
+      paddingVertical: 12,
+      borderRadius: 12,
+      backgroundColor: COLORS.primaryBtn,
+      alignItems: 'center',
+    },
+    modalSaveText: {
+      fontSize: 13,
+      fontWeight: '700',
+      color: '#FFFFFF',
+    },
+    faqModalBox: {
+      width: '100%',
+      backgroundColor: COLORS.card,
+      borderRadius: 20,
+      padding: 22,
+      borderWidth: 1,
+      borderColor: COLORS.cardBorder,
+    },
+    faqItem: {
+      marginBottom: 14,
+    },
+    faqQ: {
+      fontSize: 13,
+      fontWeight: '700',
+      color: COLORS.textPrimary,
+      marginBottom: 4,
+    },
+    faqA: {
+      fontSize: 12,
+      color: COLORS.textSecondary,
+      lineHeight: 18,
+    },
+    faqCloseBtn: {
+      backgroundColor: COLORS.primaryBtn,
+      borderRadius: 12,
+      paddingVertical: 12,
+      alignItems: 'center',
+      marginTop: 14,
+    },
+    faqCloseText: {
+      color: '#FFFFFF',
+      fontSize: 13,
+      fontWeight: '700',
+    },
+  });

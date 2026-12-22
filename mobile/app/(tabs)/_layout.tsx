@@ -1,9 +1,9 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Platform, View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { Tabs, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Target, History, BarChart3, User } from 'lucide-react-native';
-import { COLORS } from '../../src/constants/theme';
+import { ThemeColors, useAppTheme } from '../../src/constants/theme';
 
 const TAB_CONFIG: Record<
   string,
@@ -18,6 +18,8 @@ const TAB_CONFIG: Record<
 function FloatingTabBar({ state, navigation }: any) {
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const { colors } = useAppTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const bottomOffset = Math.max(insets.bottom, 12) + 10;
 
   return (
@@ -32,7 +34,7 @@ function FloatingTabBar({ state, navigation }: any) {
 
           const isFocused = state.index === index;
           const IconComponent = config.icon;
-          const color = isFocused ? COLORS.primary : '#64748B';
+          const color = isFocused ? colors.primary : colors.textSecondary;
 
           const onPress = () => {
             if (navigation?.emit) {
@@ -90,11 +92,13 @@ function FloatingTabBar({ state, navigation }: any) {
 }
 
 export default function TabLayout() {
+  const { colors } = useAppTheme();
   return (
     <Tabs
       tabBar={(props) => <FloatingTabBar {...props} />}
       screenOptions={{
         headerShown: false,
+        sceneStyle: { backgroundColor: colors.background },
       }}
     >
       <Tabs.Screen name="index" options={{ title: 'Target' }} />
@@ -106,65 +110,68 @@ export default function TabLayout() {
   );
 }
 
-const styles = StyleSheet.create({
-  floatingWrapper: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    alignItems: 'center',
-    paddingHorizontal: 24,
-  },
-  floatingBar: {
-    width: '100%',
-    maxWidth: 400,
-    height: 64,
-    borderRadius: 20,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-around',
-    backgroundColor: 'rgba(255, 255, 255, 0.97)',
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    paddingHorizontal: 8,
-    ...Platform.select({
-      ios: {
-        shadowColor: '#0F172A',
-        shadowOffset: { width: 0, height: 8 },
-        shadowOpacity: 0.12,
-        shadowRadius: 18,
-      },
-      android: {
-        elevation: 10,
-      },
-      web: {
-        boxShadow: '0px 10px 26px rgba(15, 23, 42, 0.14)',
-      } as any,
-    }),
-  },
-  tabItem: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 4,
-  },
-  iconPill: {
-    paddingHorizontal: 14,
-    paddingVertical: 4,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  iconPillActive: {
-    backgroundColor: COLORS.primarySoft,
-  },
-  tabLabel: {
-    fontSize: 11,
-    fontWeight: '600',
-    color: '#64748B',
-    marginTop: 2,
-  },
-  tabLabelActive: {
-    color: COLORS.primary,
-    fontWeight: '700',
-  },
-});
+const createStyles = (COLORS: ThemeColors) =>
+  StyleSheet.create({
+    floatingWrapper: {
+      position: 'absolute',
+      left: 0,
+      right: 0,
+      alignItems: 'center',
+      paddingHorizontal: 24,
+    },
+    floatingBar: {
+      width: '100%',
+      maxWidth: 400,
+      height: 64,
+      borderRadius: 20,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-around',
+      backgroundColor: COLORS.tabBarBg,
+      borderWidth: 1,
+      borderColor: COLORS.cardBorder,
+      paddingHorizontal: 8,
+      ...Platform.select({
+        ios: {
+          shadowColor: COLORS.isDark ? '#000000' : '#0F172A',
+          shadowOffset: { width: 0, height: 8 },
+          shadowOpacity: COLORS.isDark ? 0.4 : 0.12,
+          shadowRadius: 18,
+        },
+        android: {
+          elevation: 10,
+        },
+        web: {
+          boxShadow: COLORS.isDark
+            ? '0px 10px 28px rgba(0, 0, 0, 0.45)'
+            : '0px 10px 26px rgba(15, 23, 42, 0.14)',
+        } as any,
+      }),
+    },
+    tabItem: {
+      flex: 1,
+      alignItems: 'center',
+      justifyContent: 'center',
+      paddingVertical: 4,
+    },
+    iconPill: {
+      paddingHorizontal: 14,
+      paddingVertical: 4,
+      borderRadius: 12,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    iconPillActive: {
+      backgroundColor: COLORS.primarySoft,
+    },
+    tabLabel: {
+      fontSize: 11,
+      fontWeight: '600',
+      color: COLORS.textSecondary,
+      marginTop: 2,
+    },
+    tabLabelActive: {
+      color: COLORS.primary,
+      fontWeight: '700',
+    },
+  });

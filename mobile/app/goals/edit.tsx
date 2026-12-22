@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   View,
   Text,
@@ -8,9 +8,10 @@ import {
   StyleSheet,
   ActivityIndicator,
   Alert,
+  Platform,
 } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
-import { COLORS } from '../../src/constants/theme';
+import { ThemeColors, useAppTheme } from '../../src/constants/theme';
 import { CATEGORIES } from '../../src/constants/categories';
 import { GoalCategory } from '../../src/types/goal';
 import { goalService } from '../../src/services/goalService';
@@ -18,7 +19,8 @@ import { useGoalStore } from '../../src/store/useGoalStore';
 import { formatRupiah, cleanCurrencyInput } from '../../src/utils/formatRupiah';
 import { DatePickerField } from '../../src/components/DatePickerField';
 import { ImagePickerField } from '../../src/components/ImagePickerField';
-import { storageService } from '../../src/services/storageService';
+import { storageService, resolveImageExtension } from '../../src/services/storageService';
+import { safeGoBack } from '../../src/utils/navigation';
 
 export default function EditGoalScreen() {
   const router = useRouter();
@@ -31,8 +33,12 @@ export default function EditGoalScreen() {
   const [targetDate, setTargetDate] = useState('');
   const [selectedImageUri, setSelectedImageUri] = useState<string | null>(null);
   const [selectedImageBase64, setSelectedImageBase64] = useState<string | null>(null);
+  const [selectedImageExt, setSelectedImageExt] = useState<string>('jpg');
   const [isLoading, setIsLoading] = useState(false);
   const [isFetching, setIsFetching] = useState(true);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const { colors } = useAppTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
 
   useEffect(() => {
     if (id) {
@@ -54,8 +60,11 @@ export default function EditGoalScreen() {
   const parsedAmount = cleanCurrencyInput(nominalStr);
 
   const handleUpdate = async () => {
+    setErrorMessage(null);
     if (!title.trim() || parsedAmount <= 0) {
-      Alert.alert('Perhatian', 'Nama dan nominal target harus valid.');
+      const msg = 'Nama dan nominal target harus valid.';
+      setErrorMessage(msg);
+      if (Platform.OS !== 'web') Alert.alert('Perhatian', msg);
       return;
     }
 
@@ -63,9 +72,11 @@ export default function EditGoalScreen() {
       setIsLoading(true);
       let finalImageUrl = selectedImageUri;
 
-      if (selectedImageBase64) {
-        const ext = selectedImageUri ? (selectedImageUri.split('.').pop() || 'jpg') : 'jpg';
-        finalImageUrl = await storageService.uploadGoalImage(selectedImageBase64, ext);
+      if (selectedImageBase64 || (selectedImageUri && !selectedImageUri.startsWith('http'))) {
+        finalImageUrl = await storageService.uploadGoalImage(
+          selectedImageBase64 || selectedImageUri!,
+          selectedImageExt
+        );
       }
 
       const updated = await goalService.updateGoal(id as string, {
@@ -77,11 +88,18 @@ export default function EditGoalScreen() {
       });
 
       updateGoalInState(updated);
-      Alert.alert('Sukses', 'Target berhasil diperbarui!', [
-        { text: 'OK', onPress: () => router.back() },
-      ]);
+      const fallbackRoute = id ? `/goals/${id}` : '/(tabs)';
+      if (Platform.OS === 'web') {
+        safeGoBack(router, fallbackRoute);
+      } else {
+        Alert.alert('Sukses', 'Target berhasil diperbarui!', [
+          { text: 'OK', onPress: () => safeGoBack(router, fallbackRoute) },
+        ]);
+      }
     } catch (err: any) {
-      Alert.alert('Gagal Mengubah', err.message || 'Terjadi kesalahan.');
+      const msg = err?.message || 'Terjadi kesalahan saat memperbarui target.';
+      setErrorMessage(msg);
+      if (Platform.OS !== 'web') Alert.alert('Gagal Mengubah', msg);
     } finally {
       setIsLoading(false);
     }
@@ -89,8 +107,8 @@ export default function EditGoalScreen() {
 
   if (isFetching) {
     return (
-      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
-        <ActivityIndicator color={COLORS.primary} />
+      <View style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
+        <ActivityIndicator color={colors.primary} />
       </View>
     );
   }
@@ -98,12 +116,19 @@ export default function EditGoalScreen() {
   return (
     <View style={styles.container}>
       <ScrollView contentContainerStyle={styles.scrollContent}>
+        {errorMessage ? (
+          <View style={styles.errorBanner}>
+            <Text style={styles.errorBannerText}>{errorMessage}</Text>
+          </View>
+        ) : null}
+
         {/* Upload/Ganti Foto Target Impian */}
         <ImagePickerField
           imageUrl={selectedImageUri}
-          onImageSelected={(uri, base64) => {
+          onImageSelected={(uri, base64, mimeType, fileName) => {
             setSelectedImageUri(uri);
             setSelectedImageBase64(base64 || null);
+            setSelectedImageExt(resolveImageExtension(uri, base64, mimeType, fileName));
           }}
         />
 
@@ -165,93 +190,109 @@ export default function EditGoalScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#FFFFFF',
-  },
-  scrollContent: {
-    padding: 20,
-    paddingBottom: 40,
-  },
-  fieldLabel: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: COLORS.textPrimary,
-    marginBottom: 8,
-  },
-  textInput: {
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    borderRadius: 14,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    fontSize: 14,
-    backgroundColor: '#F8FAFC',
-    marginBottom: 16,
-  },
-  amountInputWrapper: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderWidth: 1.5,
-    borderColor: '#E2E8F0',
-    borderRadius: 14,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    backgroundColor: '#F8FAFC',
-    marginBottom: 16,
-  },
-  currencyPrefix: {
-    fontSize: 18,
-    fontWeight: '800',
-    color: COLORS.textPrimary,
-    marginRight: 6,
-  },
-  amountInput: {
-    flex: 1,
-    fontSize: 18,
-    fontWeight: '800',
-    color: COLORS.textPrimary,
-  },
-  categoryChipsGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-    marginBottom: 16,
-  },
-  categoryChip: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 12,
-    backgroundColor: '#F1F5F9',
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-  },
-  categoryChipSelected: {
-    backgroundColor: COLORS.primary,
-    borderColor: COLORS.primary,
-  },
-  categoryChipText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: COLORS.textSecondary,
-  },
-  categoryChipTextSelected: {
-    color: '#FFFFFF',
-    fontWeight: '700',
-  },
-  saveBtn: {
-    backgroundColor: COLORS.primary,
-    borderRadius: 14,
-    paddingVertical: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 14,
-  },
-  saveBtnText: {
-    color: '#FFFFFF',
-    fontSize: 15,
-    fontWeight: '700',
-  },
-});
+const createStyles = (COLORS: ThemeColors) =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: COLORS.background,
+    },
+    scrollContent: {
+      padding: 20,
+      paddingBottom: 40,
+    },
+    errorBanner: {
+      backgroundColor: COLORS.dangerBg,
+      borderColor: COLORS.dangerBorder,
+      borderWidth: 1,
+      borderRadius: 12,
+      padding: 12,
+      marginBottom: 16,
+    },
+    errorBannerText: {
+      color: COLORS.danger,
+      fontSize: 12,
+      fontWeight: '600',
+      lineHeight: 18,
+    },
+    fieldLabel: {
+      fontSize: 13,
+      fontWeight: '700',
+      color: COLORS.textPrimary,
+      marginBottom: 8,
+    },
+    textInput: {
+      borderWidth: 1,
+      borderColor: COLORS.inputBorder,
+      borderRadius: 14,
+      paddingHorizontal: 14,
+      paddingVertical: 12,
+      fontSize: 14,
+      color: COLORS.textPrimary,
+      backgroundColor: COLORS.inputBg,
+      marginBottom: 16,
+    },
+    amountInputWrapper: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      borderWidth: 1.5,
+      borderColor: COLORS.inputBorder,
+      borderRadius: 14,
+      paddingHorizontal: 16,
+      paddingVertical: 10,
+      backgroundColor: COLORS.inputBg,
+      marginBottom: 16,
+    },
+    currencyPrefix: {
+      fontSize: 18,
+      fontWeight: '800',
+      color: COLORS.textPrimary,
+      marginRight: 6,
+    },
+    amountInput: {
+      flex: 1,
+      fontSize: 18,
+      fontWeight: '800',
+      color: COLORS.textPrimary,
+    },
+    categoryChipsGrid: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 8,
+      marginBottom: 16,
+    },
+    categoryChip: {
+      paddingHorizontal: 14,
+      paddingVertical: 8,
+      borderRadius: 12,
+      backgroundColor: COLORS.chipBg,
+      borderWidth: 1,
+      borderColor: COLORS.cardBorder,
+    },
+    categoryChipSelected: {
+      backgroundColor: COLORS.primaryBtn,
+      borderColor: COLORS.primaryBtn,
+    },
+    categoryChipText: {
+      fontSize: 12,
+      fontWeight: '600',
+      color: COLORS.textSecondary,
+    },
+    categoryChipTextSelected: {
+      color: '#FFFFFF',
+      fontWeight: '700',
+    },
+    saveBtn: {
+      backgroundColor: COLORS.primaryBtn,
+      borderRadius: 14,
+      paddingVertical: 14,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginTop: 14,
+    },
+    saveBtnText: {
+      color: '#FFFFFF',
+      fontSize: 15,
+      fontWeight: '700',
+    },
+  });
 

@@ -38,5 +38,6 @@ export interface UpdateGoalInput {
   targetDate?: string | null;
   imageUrl?: string | null;
   status?: GoalStatus;
+  completedAt?: string | null;
 }
 

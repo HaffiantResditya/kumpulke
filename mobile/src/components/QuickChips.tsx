@@ -1,6 +1,6 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
-import { COLORS } from '../constants/theme';
+import { ThemeColors, useAppTheme } from '../constants/theme';
 
 interface QuickChipsProps {
   onSelect: (amount: number) => void;
@@ -14,6 +14,9 @@ const CHIP_VALUES = [
 ];
 
 export const QuickChips: React.FC<QuickChipsProps> = ({ onSelect }) => {
+  const { colors } = useAppTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
+
   return (
     <View style={styles.container}>
       {CHIP_VALUES.map((chip) => (
@@ -31,27 +34,28 @@ export const QuickChips: React.FC<QuickChipsProps> = ({ onSelect }) => {
   );
 };
 
-const styles = StyleSheet.create({
-  container: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginVertical: 12,
-    gap: 8,
-  },
-  chip: {
-    flex: 1,
-    paddingVertical: 10,
-    backgroundColor: COLORS.primarySoft,
-    borderWidth: 1,
-    borderColor: COLORS.primaryTint,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  chipText: {
-    color: COLORS.primaryDark,
-    fontSize: 13,
-    fontWeight: '700',
-  },
-});
+const createStyles = (COLORS: ThemeColors) =>
+  StyleSheet.create({
+    container: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      marginVertical: 12,
+      gap: 8,
+    },
+    chip: {
+      flex: 1,
+      paddingVertical: 10,
+      backgroundColor: COLORS.primarySoft,
+      borderWidth: 1,
+      borderColor: COLORS.primaryTint,
+      borderRadius: 12,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    chipText: {
+      color: COLORS.primaryDark,
+      fontSize: 13,
+      fontWeight: '700',
+    },
+  });
 

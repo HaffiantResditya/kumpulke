@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   View,
   Text,
@@ -24,7 +24,7 @@ import {
   ArrowLeft,
   RefreshCw,
 } from 'lucide-react-native';
-import { COLORS } from '../../src/constants/theme';
+import { ThemeColors, useAppTheme } from '../../src/constants/theme';
 import { authService } from '../../src/services/authService';
 import { useAuthStore } from '../../src/store/useAuthStore';
 
@@ -53,6 +53,8 @@ function formatResetError(rawMsg: string): string {
 export default function ForgotPasswordScreen() {
   const router = useRouter();
   const { setPasswordRecovery } = useAuthStore();
+  const { colors } = useAppTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
 
   const [step, setStep] = useState<ResetStep>('email');
   const [email, setEmail] = useState('');
@@ -203,7 +205,7 @@ export default function ForgotPasswordScreen() {
             }}
             activeOpacity={0.7}
           >
-            <ArrowLeft size={18} color={COLORS.textPrimary} style={{ marginRight: 6 }} />
+            <ArrowLeft size={18} color={colors.textPrimary} style={{ marginRight: 6 }} />
             <Text style={styles.backText}>
               {step === 'verify' ? 'Ganti Email' : 'Kembali ke Masuk'}
             </Text>
@@ -238,12 +240,12 @@ export default function ForgotPasswordScreen() {
 
               <Text style={styles.fieldLabel}>Email Terdaftar</Text>
               <View style={styles.inputWrapper}>
-                <Mail size={18} color={COLORS.textSecondary} style={styles.inputIcon} />
+                <Mail size={18} color={colors.textSecondary} style={styles.inputIcon} />
                 <TextInput
                   testID="input-reset-email"
                   style={styles.input}
                   placeholder="budi.santoso@gmail.com"
-                  placeholderTextColor="#94A3B8"
+                  placeholderTextColor={colors.textMuted}
                   keyboardType="email-address"
                   autoCapitalize="none"
                   value={email}
@@ -288,12 +290,12 @@ export default function ForgotPasswordScreen() {
 
               <Text style={styles.fieldLabel}>Kode OTP dari Email</Text>
               <View style={styles.inputWrapper}>
-                <KeyRound size={18} color={COLORS.primary} style={styles.inputIcon} />
+                <KeyRound size={18} color={colors.primary} style={styles.inputIcon} />
                 <TextInput
                   testID="input-reset-otp"
                   style={[styles.input, styles.otpInput]}
                   placeholder="Masukkan kode 6 digit"
-                  placeholderTextColor="#94A3B8"
+                  placeholderTextColor={colors.textMuted}
                   keyboardType="number-pad"
                   maxLength={8}
                   value={otp}
@@ -311,7 +313,7 @@ export default function ForgotPasswordScreen() {
                 >
                   <RefreshCw
                     size={13}
-                    color={resendCooldown > 0 ? '#94A3B8' : COLORS.primary}
+                    color={resendCooldown > 0 ? colors.textMuted : colors.primary}
                     style={{ marginRight: 4 }}
                   />
                   <Text
@@ -338,10 +340,10 @@ export default function ForgotPasswordScreen() {
                   size={18}
                   color={
                     !hasPasswordInput
-                      ? COLORS.textSecondary
+                      ? colors.textSecondary
                       : isPasswordValidLength
-                      ? COLORS.primary
-                      : COLORS.warning
+                      ? colors.primary
+                      : colors.warning
                   }
                   style={styles.inputIcon}
                 />
@@ -349,23 +351,23 @@ export default function ForgotPasswordScreen() {
                   testID="input-new-password"
                   style={styles.input}
                   placeholder="Minimal 8 karakter"
-                  placeholderTextColor="#94A3B8"
+                  placeholderTextColor={colors.textMuted}
                   secureTextEntry={!showNewPassword}
                   value={newPassword}
                   onChangeText={setNewPassword}
                 />
                 <TouchableOpacity onPress={() => setShowNewPassword(!showNewPassword)}>
                   {showNewPassword ? (
-                    <EyeOff size={18} color={COLORS.textSecondary} />
+                    <EyeOff size={18} color={colors.textSecondary} />
                   ) : (
-                    <Eye size={18} color={COLORS.textSecondary} />
+                    <Eye size={18} color={colors.textSecondary} />
                   )}
                 </TouchableOpacity>
               </View>
 
               {hasPasswordInput && !isPasswordValidLength && (
                 <View style={styles.matchStatusRow}>
-                  <AlertCircle size={14} color={COLORS.warning} style={{ marginRight: 6 }} />
+                  <AlertCircle size={14} color={colors.warning} style={{ marginRight: 6 }} />
                   <Text style={styles.matchStatusWarning}>
                     Minimal {MIN_PASSWORD_LENGTH} karakter ({newPassword.length}/{MIN_PASSWORD_LENGTH})
                   </Text>
@@ -389,12 +391,12 @@ export default function ForgotPasswordScreen() {
                   size={18}
                   color={
                     !hasConfirmInput
-                      ? COLORS.textSecondary
+                      ? colors.textSecondary
                       : passwordsMatch
                       ? isPasswordValidLength
-                        ? COLORS.primary
-                        : COLORS.warning
-                      : COLORS.danger
+                        ? colors.primary
+                        : colors.warning
+                      : colors.danger
                   }
                   style={styles.inputIcon}
                 />
@@ -402,16 +404,16 @@ export default function ForgotPasswordScreen() {
                   testID="input-confirm-new-password"
                   style={styles.input}
                   placeholder="Ulangi kata sandi baru Anda"
-                  placeholderTextColor="#94A3B8"
+                  placeholderTextColor={colors.textMuted}
                   secureTextEntry={!showConfirmPassword}
                   value={confirmPassword}
                   onChangeText={setConfirmPassword}
                 />
                 <TouchableOpacity onPress={() => setShowConfirmPassword(!showConfirmPassword)}>
                   {showConfirmPassword ? (
-                    <EyeOff size={18} color={COLORS.textSecondary} />
+                    <EyeOff size={18} color={colors.textSecondary} />
                   ) : (
-                    <Eye size={18} color={COLORS.textSecondary} />
+                    <Eye size={18} color={colors.textSecondary} />
                   )}
                 </TouchableOpacity>
               </View>
@@ -420,19 +422,19 @@ export default function ForgotPasswordScreen() {
                 <View style={styles.matchStatusRow}>
                   {passwordsMatch && isPasswordValidLength ? (
                     <>
-                      <CheckCircle2 size={14} color={COLORS.primary} style={{ marginRight: 6 }} />
+                      <CheckCircle2 size={14} color={colors.primary} style={{ marginRight: 6 }} />
                       <Text style={styles.matchStatusSuccess}>Kata sandi cocok</Text>
                     </>
                   ) : passwordsMatch ? (
                     <>
-                      <AlertCircle size={14} color={COLORS.warning} style={{ marginRight: 6 }} />
+                      <AlertCircle size={14} color={colors.warning} style={{ marginRight: 6 }} />
                       <Text style={styles.matchStatusWarning}>
                         Kata sandi cocok, tetapi minimal {MIN_PASSWORD_LENGTH} karakter
                       </Text>
                     </>
                   ) : (
                     <>
-                      <AlertCircle size={14} color={COLORS.danger} style={{ marginRight: 6 }} />
+                      <AlertCircle size={14} color={colors.danger} style={{ marginRight: 6 }} />
                       <Text style={styles.matchStatusError}>Kata sandi tidak cocok</Text>
                     </>
                   )}
@@ -458,7 +460,7 @@ export default function ForgotPasswordScreen() {
           {step === 'success' && (
             <View style={styles.successBox}>
               <View style={styles.successIconCircle}>
-                <CheckCircle2 size={36} color={COLORS.primary} />
+                <CheckCircle2 size={36} color={colors.primary} />
               </View>
               <Text style={styles.successTitle}>Kata Sandi Berhasil Diperbarui!</Text>
               <Text style={styles.successDesc}>
@@ -480,222 +482,223 @@ export default function ForgotPasswordScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: COLORS.background,
-  },
-  scrollContent: {
-    flexGrow: 1,
-    justifyContent: 'center',
-    padding: 24,
-  },
-  backRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 16,
-    alignSelf: 'flex-start',
-    paddingVertical: 4,
-  },
-  backText: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: COLORS.textPrimary,
-  },
-  brandHeader: {
-    alignItems: 'center',
-    marginBottom: 24,
-  },
-  logoImage: {
-    width: 60,
-    height: 60,
-    marginBottom: 10,
-  },
-  appName: {
-    fontSize: 24,
-    fontWeight: '800',
-    color: COLORS.textPrimary,
-  },
-  appTagline: {
-    fontSize: 13,
-    color: COLORS.textSecondary,
-    marginTop: 2,
-  },
-  formCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 20,
-    padding: 24,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-  },
-  formTitle: {
-    fontSize: 18,
-    fontWeight: '800',
-    color: COLORS.textPrimary,
-  },
-  formSubtitle: {
-    fontSize: 12,
-    color: COLORS.textSecondary,
-    marginTop: 4,
-    marginBottom: 18,
-    lineHeight: 18,
-  },
-  emailHighlight: {
-    fontWeight: '700',
-    color: COLORS.textPrimary,
-  },
-  errorBanner: {
-    backgroundColor: '#FEF2F2',
-    borderColor: '#FECACA',
-    borderWidth: 1,
-    borderRadius: 10,
-    padding: 12,
-    marginBottom: 14,
-  },
-  errorBannerText: {
-    color: '#DC2626',
-    fontSize: 12,
-    fontWeight: '600',
-    lineHeight: 18,
-  },
-  infoBanner: {
-    backgroundColor: '#ECFDF5',
-    borderColor: '#A7F3D0',
-    borderWidth: 1,
-    borderRadius: 10,
-    padding: 12,
-    marginBottom: 14,
-  },
-  infoBannerText: {
-    color: '#047857',
-    fontSize: 12,
-    fontWeight: '600',
-    lineHeight: 18,
-  },
-  fieldLabel: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: COLORS.textPrimary,
-    marginBottom: 6,
-  },
-  inputWrapper: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    backgroundColor: '#F8FAFC',
-    marginBottom: 14,
-    height: 48,
-  },
-  inputWrapperSuccess: {
-    borderColor: COLORS.primary,
-    backgroundColor: '#F0FDF4',
-  },
-  inputWrapperWarning: {
-    borderColor: COLORS.warning,
-    backgroundColor: '#FFFBEB',
-  },
-  inputWrapperError: {
-    borderColor: COLORS.danger,
-    backgroundColor: '#FEF2F2',
-  },
-  inputIcon: {
-    marginRight: 10,
-  },
-  input: {
-    flex: 1,
-    fontSize: 14,
-    color: COLORS.textPrimary,
-  },
-  otpInput: {
-    letterSpacing: 4,
-    fontWeight: '700',
-    fontSize: 16,
-  },
-  resendRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginTop: -6,
-    marginBottom: 16,
-  },
-  resendHint: {
-    fontSize: 12,
-    color: COLORS.textSecondary,
-  },
-  resendBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  resendLink: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: COLORS.primary,
-  },
-  resendLinkDisabled: {
-    color: '#94A3B8',
-  },
-  matchStatusRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 14,
-    paddingHorizontal: 2,
-  },
-  matchStatusSuccess: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: COLORS.primary,
-  },
-  matchStatusWarning: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: COLORS.warning,
-  },
-  matchStatusError: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: COLORS.danger,
-  },
-  primaryBtn: {
-    backgroundColor: COLORS.primary,
-    height: 48,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  primaryBtnText: {
-    color: '#FFFFFF',
-    fontSize: 15,
-    fontWeight: '700',
-  },
-  successBox: {
-    alignItems: 'center',
-    paddingVertical: 10,
-  },
-  successIconCircle: {
-    width: 68,
-    height: 68,
-    borderRadius: 34,
-    backgroundColor: COLORS.primarySoft,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 14,
-  },
-  successTitle: {
-    fontSize: 18,
-    fontWeight: '800',
-    color: COLORS.textPrimary,
-    textAlign: 'center',
-  },
-  successDesc: {
-    fontSize: 13,
-    color: COLORS.textSecondary,
-    textAlign: 'center',
-    lineHeight: 20,
-    marginTop: 8,
-    marginBottom: 22,
-  },
-});
+const createStyles = (COLORS: ThemeColors) =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: COLORS.background,
+    },
+    scrollContent: {
+      flexGrow: 1,
+      justifyContent: 'center',
+      padding: 24,
+    },
+    backRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginBottom: 16,
+      alignSelf: 'flex-start',
+      paddingVertical: 4,
+    },
+    backText: {
+      fontSize: 13,
+      fontWeight: '700',
+      color: COLORS.textPrimary,
+    },
+    brandHeader: {
+      alignItems: 'center',
+      marginBottom: 24,
+    },
+    logoImage: {
+      width: 60,
+      height: 60,
+      marginBottom: 10,
+    },
+    appName: {
+      fontSize: 24,
+      fontWeight: '800',
+      color: COLORS.textPrimary,
+    },
+    appTagline: {
+      fontSize: 13,
+      color: COLORS.textSecondary,
+      marginTop: 2,
+    },
+    formCard: {
+      backgroundColor: COLORS.card,
+      borderRadius: 20,
+      padding: 24,
+      borderWidth: 1,
+      borderColor: COLORS.cardBorder,
+    },
+    formTitle: {
+      fontSize: 18,
+      fontWeight: '800',
+      color: COLORS.textPrimary,
+    },
+    formSubtitle: {
+      fontSize: 12,
+      color: COLORS.textSecondary,
+      marginTop: 4,
+      marginBottom: 18,
+      lineHeight: 18,
+    },
+    emailHighlight: {
+      fontWeight: '700',
+      color: COLORS.textPrimary,
+    },
+    errorBanner: {
+      backgroundColor: COLORS.dangerBg,
+      borderColor: COLORS.dangerBorder,
+      borderWidth: 1,
+      borderRadius: 10,
+      padding: 12,
+      marginBottom: 14,
+    },
+    errorBannerText: {
+      color: COLORS.danger,
+      fontSize: 12,
+      fontWeight: '600',
+      lineHeight: 18,
+    },
+    infoBanner: {
+      backgroundColor: COLORS.primarySoft,
+      borderColor: COLORS.primaryTint,
+      borderWidth: 1,
+      borderRadius: 10,
+      padding: 12,
+      marginBottom: 14,
+    },
+    infoBannerText: {
+      color: COLORS.primaryDark,
+      fontSize: 12,
+      fontWeight: '600',
+      lineHeight: 18,
+    },
+    fieldLabel: {
+      fontSize: 13,
+      fontWeight: '600',
+      color: COLORS.textPrimary,
+      marginBottom: 6,
+    },
+    inputWrapper: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      borderWidth: 1,
+      borderColor: COLORS.inputBorder,
+      borderRadius: 12,
+      paddingHorizontal: 12,
+      backgroundColor: COLORS.inputBg,
+      marginBottom: 14,
+      height: 48,
+    },
+    inputWrapperSuccess: {
+      borderColor: COLORS.primary,
+      backgroundColor: COLORS.primarySoft,
+    },
+    inputWrapperWarning: {
+      borderColor: COLORS.warning,
+      backgroundColor: COLORS.warningBg,
+    },
+    inputWrapperError: {
+      borderColor: COLORS.danger,
+      backgroundColor: COLORS.dangerBg,
+    },
+    inputIcon: {
+      marginRight: 10,
+    },
+    input: {
+      flex: 1,
+      fontSize: 14,
+      color: COLORS.textPrimary,
+    },
+    otpInput: {
+      letterSpacing: 4,
+      fontWeight: '700',
+      fontSize: 16,
+    },
+    resendRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      marginTop: -6,
+      marginBottom: 16,
+    },
+    resendHint: {
+      fontSize: 12,
+      color: COLORS.textSecondary,
+    },
+    resendBtn: {
+      flexDirection: 'row',
+      alignItems: 'center',
+    },
+    resendLink: {
+      fontSize: 12,
+      fontWeight: '700',
+      color: COLORS.primary,
+    },
+    resendLinkDisabled: {
+      color: COLORS.textMuted,
+    },
+    matchStatusRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginBottom: 14,
+      paddingHorizontal: 2,
+    },
+    matchStatusSuccess: {
+      fontSize: 12,
+      fontWeight: '600',
+      color: COLORS.primary,
+    },
+    matchStatusWarning: {
+      fontSize: 12,
+      fontWeight: '600',
+      color: COLORS.warning,
+    },
+    matchStatusError: {
+      fontSize: 12,
+      fontWeight: '600',
+      color: COLORS.danger,
+    },
+    primaryBtn: {
+      backgroundColor: COLORS.primaryBtn,
+      height: 48,
+      borderRadius: 12,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    primaryBtnText: {
+      color: '#FFFFFF',
+      fontSize: 15,
+      fontWeight: '700',
+    },
+    successBox: {
+      alignItems: 'center',
+      paddingVertical: 10,
+    },
+    successIconCircle: {
+      width: 68,
+      height: 68,
+      borderRadius: 34,
+      backgroundColor: COLORS.primarySoft,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginBottom: 14,
+    },
+    successTitle: {
+      fontSize: 18,
+      fontWeight: '800',
+      color: COLORS.textPrimary,
+      textAlign: 'center',
+    },
+    successDesc: {
+      fontSize: 13,
+      color: COLORS.textSecondary,
+      textAlign: 'center',
+      lineHeight: 20,
+      marginTop: 8,
+      marginBottom: 22,
+    },
+  });
 

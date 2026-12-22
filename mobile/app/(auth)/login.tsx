@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
   View,
   Text,
@@ -14,7 +14,7 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Target, Lock, Mail, Eye, EyeOff } from 'lucide-react-native';
-import { COLORS } from '../../src/constants/theme';
+import { ThemeColors, useAppTheme } from '../../src/constants/theme';
 import { authService } from '../../src/services/authService';
 import { useAuthStore } from '../../src/store/useAuthStore';
 import { formatAuthError } from '../../src/utils/authErrorHelper';
@@ -22,6 +22,8 @@ import { formatAuthError } from '../../src/utils/authErrorHelper';
 export default function LoginScreen() {
   const router = useRouter();
   const { setUser } = useAuthStore();
+  const { colors } = useAppTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -77,19 +79,19 @@ export default function LoginScreen() {
           <Text style={styles.formSubtitle}>Masukkan email dan kata sandi yang terdaftar</Text>
 
           {errorMessage ? (
-            <View style={{ backgroundColor: '#FEF2F2', borderColor: '#FECACA', borderWidth: 1, borderRadius: 10, padding: 12, marginBottom: 14 }}>
-              <Text style={{ color: '#DC2626', fontSize: 12, fontWeight: '600', lineHeight: 18 }}>{errorMessage}</Text>
+            <View style={styles.errorBanner}>
+              <Text style={styles.errorBannerText}>{errorMessage}</Text>
             </View>
           ) : null}
 
           <Text style={styles.fieldLabel}>Email</Text>
           <View style={styles.inputWrapper}>
-            <Mail size={18} color={COLORS.textSecondary} style={styles.inputIcon} />
+            <Mail size={18} color={colors.textSecondary} style={styles.inputIcon} />
             <TextInput
               testID="input-email"
               style={styles.input}
               placeholder="budi.santoso@gmail.com"
-              placeholderTextColor="#94A3B8"
+              placeholderTextColor={colors.textMuted}
               keyboardType="email-address"
               autoCapitalize="none"
               value={email}
@@ -99,21 +101,21 @@ export default function LoginScreen() {
 
           <Text style={styles.fieldLabel}>Kata Sandi</Text>
           <View style={styles.inputWrapper}>
-            <Lock size={18} color={COLORS.textSecondary} style={styles.inputIcon} />
+            <Lock size={18} color={colors.textSecondary} style={styles.inputIcon} />
             <TextInput
               testID="input-password"
               style={styles.input}
               placeholder="••••••••••••"
-              placeholderTextColor="#94A3B8"
+              placeholderTextColor={colors.textMuted}
               secureTextEntry={!showPassword}
               value={password}
               onChangeText={setPassword}
             />
             <TouchableOpacity onPress={() => setShowPassword(!showPassword)}>
               {showPassword ? (
-                <EyeOff size={18} color={COLORS.textSecondary} />
+                <EyeOff size={18} color={colors.textSecondary} />
               ) : (
-                <Eye size={18} color={COLORS.textSecondary} />
+                <Eye size={18} color={colors.textSecondary} />
               )}
             </TouchableOpacity>
           </View>
@@ -164,143 +166,158 @@ export default function LoginScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: COLORS.background,
-  },
-  scrollContent: {
-    flexGrow: 1,
-    justifyContent: 'center',
-    padding: 24,
-  },
-  brandHeader: {
-    alignItems: 'center',
-    marginBottom: 28,
-  },
-  logoImage: {
-    width: 68,
-    height: 68,
-    marginBottom: 12,
-  },
-  appName: {
-    fontSize: 26,
-    fontWeight: '800',
-    color: COLORS.textPrimary,
-  },
-  appTagline: {
-    fontSize: 13,
-    color: COLORS.textSecondary,
-    textAlign: 'center',
-    marginTop: 4,
-  },
-  formCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 20,
-    padding: 24,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-  },
-  formTitle: {
-    fontSize: 18,
-    fontWeight: '800',
-    color: COLORS.textPrimary,
-  },
-  formSubtitle: {
-    fontSize: 12,
-    color: COLORS.textSecondary,
-    marginTop: 4,
-    marginBottom: 20,
-  },
-  fieldLabel: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: COLORS.textPrimary,
-    marginBottom: 6,
-  },
-  inputWrapper: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    backgroundColor: '#F8FAFC',
-    marginBottom: 16,
-    height: 48,
-  },
-  inputIcon: {
-    marginRight: 10,
-  },
-  input: {
-    flex: 1,
-    fontSize: 14,
-    color: COLORS.textPrimary,
-  },
-  optionsRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 20,
-  },
-  checkboxRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  checkbox: {
-    width: 18,
-    height: 18,
-    borderRadius: 5,
-    borderWidth: 1.5,
-    borderColor: '#94A3B8',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 8,
-  },
-  checkboxActive: {
-    backgroundColor: COLORS.primary,
-    borderColor: COLORS.primary,
-  },
-  checkmark: {
-    color: '#FFFFFF',
-    fontSize: 11,
-    fontWeight: '800',
-  },
-  checkboxLabel: {
-    fontSize: 12,
-    color: COLORS.textSecondary,
-  },
-  forgotPass: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: COLORS.primary,
-  },
-  loginBtn: {
-    backgroundColor: COLORS.primary,
-    height: 48,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  loginBtnText: {
-    color: '#FFFFFF',
-    fontSize: 15,
-    fontWeight: '700',
-  },
-  registerPrompt: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginTop: 20,
-  },
-  registerPromptText: {
-    fontSize: 13,
-    color: COLORS.textSecondary,
-  },
-  registerLink: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: COLORS.primary,
-  },
-});
+const createStyles = (COLORS: ThemeColors) =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: COLORS.background,
+    },
+    scrollContent: {
+      flexGrow: 1,
+      justifyContent: 'center',
+      padding: 24,
+    },
+    brandHeader: {
+      alignItems: 'center',
+      marginBottom: 28,
+    },
+    logoImage: {
+      width: 68,
+      height: 68,
+      marginBottom: 12,
+    },
+    appName: {
+      fontSize: 26,
+      fontWeight: '800',
+      color: COLORS.textPrimary,
+    },
+    appTagline: {
+      fontSize: 13,
+      color: COLORS.textSecondary,
+      textAlign: 'center',
+      marginTop: 4,
+    },
+    formCard: {
+      backgroundColor: COLORS.card,
+      borderRadius: 20,
+      padding: 24,
+      borderWidth: 1,
+      borderColor: COLORS.cardBorder,
+    },
+    errorBanner: {
+      backgroundColor: COLORS.dangerBg,
+      borderColor: COLORS.dangerBorder,
+      borderWidth: 1,
+      borderRadius: 10,
+      padding: 12,
+      marginBottom: 14,
+    },
+    errorBannerText: {
+      color: COLORS.danger,
+      fontSize: 12,
+      fontWeight: '600',
+      lineHeight: 18,
+    },
+    formTitle: {
+      fontSize: 18,
+      fontWeight: '800',
+      color: COLORS.textPrimary,
+    },
+    formSubtitle: {
+      fontSize: 12,
+      color: COLORS.textSecondary,
+      marginTop: 4,
+      marginBottom: 20,
+    },
+    fieldLabel: {
+      fontSize: 13,
+      fontWeight: '600',
+      color: COLORS.textPrimary,
+      marginBottom: 6,
+    },
+    inputWrapper: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      borderWidth: 1,
+      borderColor: COLORS.inputBorder,
+      borderRadius: 12,
+      paddingHorizontal: 12,
+      backgroundColor: COLORS.inputBg,
+      marginBottom: 16,
+      height: 48,
+    },
+    inputIcon: {
+      marginRight: 10,
+    },
+    input: {
+      flex: 1,
+      fontSize: 14,
+      color: COLORS.textPrimary,
+    },
+    optionsRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      marginBottom: 20,
+    },
+    checkboxRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+    },
+    checkbox: {
+      width: 18,
+      height: 18,
+      borderRadius: 5,
+      borderWidth: 1.5,
+      borderColor: COLORS.textMuted,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginRight: 8,
+    },
+    checkboxActive: {
+      backgroundColor: COLORS.primaryBtn,
+      borderColor: COLORS.primaryBtn,
+    },
+    checkmark: {
+      color: '#FFFFFF',
+      fontSize: 11,
+      fontWeight: '800',
+    },
+    checkboxLabel: {
+      fontSize: 12,
+      color: COLORS.textSecondary,
+    },
+    forgotPass: {
+      fontSize: 12,
+      fontWeight: '600',
+      color: COLORS.primary,
+    },
+    loginBtn: {
+      backgroundColor: COLORS.primaryBtn,
+      height: 48,
+      borderRadius: 12,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    loginBtnText: {
+      color: '#FFFFFF',
+      fontSize: 15,
+      fontWeight: '700',
+    },
+    registerPrompt: {
+      flexDirection: 'row',
+      justifyContent: 'center',
+      alignItems: 'center',
+      marginTop: 20,
+    },
+    registerPromptText: {
+      fontSize: 13,
+      color: COLORS.textSecondary,
+    },
+    registerLink: {
+      fontSize: 13,
+      fontWeight: '700',
+      color: COLORS.primary,
+    },
+  });
 

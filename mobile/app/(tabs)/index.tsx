@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import {
   View,
   Text,
@@ -11,8 +11,8 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Plus, Sparkles, Eye, EyeOff } from 'lucide-react-native';
-import { COLORS, SHADOWS } from '../../src/constants/theme';
+import { Plus, Sparkles, Eye, EyeOff, Moon, Sun } from 'lucide-react-native';
+import { ThemeColors, useAppTheme } from '../../src/constants/theme';
 import { formatRupiah } from '../../src/utils/formatRupiah';
 import { useGoalStore, FilterTab } from '../../src/store/useGoalStore';
 import { useAuthStore } from '../../src/store/useAuthStore';
@@ -25,7 +25,9 @@ export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const { user, initialize } = useAuthStore();
   const { goals, isLoading, activeFilter, setActiveFilter, fetchGoals } = useGoalStore();
-  const { hideBalance, toggleHideBalance } = usePreferenceStore();
+  const { hideBalance, toggleHideBalance, darkMode, toggleDarkMode } = usePreferenceStore();
+  const { colors, shadows } = useAppTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
 
   useEffect(() => {
     if (!user) {
@@ -54,7 +56,7 @@ export default function HomeScreen() {
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         refreshControl={
-          <RefreshControl refreshing={isLoading} onRefresh={fetchGoals} colors={[COLORS.primary]} />
+          <RefreshControl refreshing={isLoading} onRefresh={fetchGoals} colors={[colors.primary]} />
         }
       >
         {/* Header Sapaan */}
@@ -65,19 +67,35 @@ export default function HomeScreen() {
             </Text>
             <Text style={styles.subGreeting}>Wujudkan target tabungan impianmu</Text>
           </View>
-          <TouchableOpacity
-            style={[styles.avatarBtn, SHADOWS.card]}
-            onPress={() => router.push('/(tabs)/profile')}
-            activeOpacity={0.8}
-          >
-            <Text style={styles.avatarText}>
-              {displayName.charAt(0).toUpperCase()}
-            </Text>
-          </TouchableOpacity>
+          <View style={styles.topActions}>
+            <TouchableOpacity
+              testID="btn-toggle-dark-mode"
+              style={[styles.themeBtn, shadows.card]}
+              onPress={toggleDarkMode}
+              activeOpacity={0.8}
+              accessibilityRole="button"
+              accessibilityLabel={darkMode ? 'Aktifkan Mode Terang' : 'Aktifkan Mode Gelap'}
+            >
+              {darkMode ? (
+                <Sun size={18} color="#FBBF24" />
+              ) : (
+                <Moon size={18} color={colors.textSecondary} />
+              )}
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.avatarBtn, shadows.card]}
+              onPress={() => router.push('/(tabs)/profile')}
+              activeOpacity={0.8}
+            >
+              <Text style={styles.avatarText}>
+                {displayName.charAt(0).toUpperCase()}
+              </Text>
+            </TouchableOpacity>
+          </View>
         </View>
 
         {/* Kartu Ringkasan Utama (Emerald Banner) */}
-        <View style={[styles.summaryCard, SHADOWS.cardHover]}>
+        <View style={[styles.summaryCard, shadows.cardHover]}>
           <View style={styles.summaryTopRow}>
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
               <Text style={styles.summaryLabel}>TOTAL DANA TERKUMPUL</Text>
@@ -162,10 +180,10 @@ export default function HomeScreen() {
           </View>
 
           {isLoading && goals.length === 0 ? (
-            <ActivityIndicator size="small" color={COLORS.primary} style={{ marginTop: 24 }} />
+            <ActivityIndicator size="small" color={colors.primary} style={{ marginTop: 24 }} />
           ) : filteredGoals.length === 0 ? (
             <View style={styles.emptyContainer}>
-              <Sparkles size={36} color={COLORS.textSecondary} />
+              <Sparkles size={36} color={colors.textSecondary} />
               <Text style={styles.emptyTitle}>Belum Ada Target</Text>
               <Text style={styles.emptySubtitle}>
                 Mulai menabung dengan menekan tombol (+) di pojok kanan bawah.
@@ -184,7 +202,7 @@ export default function HomeScreen() {
         testID="fab-tambah-target"
         style={[
           styles.fab,
-          SHADOWS.cardHover,
+          shadows.cardHover,
           { bottom: Math.max(insets.bottom, 12) + 106 },
         ]}
         onPress={() => router.push('/goals/create')}
@@ -196,183 +214,200 @@ export default function HomeScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: COLORS.background,
-  },
-  scrollContent: {
-    padding: 20,
-    paddingTop: 54,
-    paddingBottom: 190,
-  },
-  topBar: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 20,
-    gap: 12,
-  },
-  greetingContainer: {
-    flex: 1,
-    minWidth: 0,
-  },
-  greeting: {
-    fontSize: 18,
-    fontWeight: '800',
-    color: COLORS.textPrimary,
-    lineHeight: 24,
-  },
-  subGreeting: {
-    fontSize: 12,
-    color: COLORS.textSecondary,
-    marginTop: 2,
-  },
-  avatarBtn: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    backgroundColor: COLORS.primarySoft,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1.5,
-    borderColor: COLORS.primary,
-    flexShrink: 0,
-  },
-  avatarText: {
-    fontSize: 16,
-    fontWeight: '800',
-    color: COLORS.primaryDark,
-  },
-  summaryCard: {
-    backgroundColor: COLORS.primary,
-    borderRadius: 20,
-    padding: 20,
-    marginBottom: 20,
-  },
-  summaryTopRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  bannerLogo: {
-    width: 34,
-    height: 34,
-    borderRadius: 8,
-  },
-  summaryLabel: {
-    color: '#A7F3D0',
-    fontSize: 11,
-    fontWeight: '800',
-    letterSpacing: 0.5,
-  },
-  summaryAmountRow: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    marginVertical: 8,
-  },
-  summaryCurrent: {
-    color: '#FFFFFF',
-    fontSize: 24,
-    fontWeight: '800',
-  },
-  summaryTarget: {
-    color: '#D1FAE5',
-    fontSize: 14,
-    fontWeight: '600',
-  },
-  progressBarWrapper: {
-    marginVertical: 8,
-  },
-  statsBadgesRow: {
-    flexDirection: 'row',
-    gap: 8,
-    marginTop: 6,
-  },
-  statBadge: {
-    backgroundColor: 'rgba(255, 255, 255, 0.2)',
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 8,
-  },
-  statBadgeText: {
-    color: '#FFFFFF',
-    fontSize: 11,
-    fontWeight: '700',
-  },
-  filterSection: {
-    marginBottom: 16,
-  },
-  filterScroll: {
-    gap: 8,
-  },
-  filterChip: {
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 20,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-  },
-  filterChipActive: {
-    backgroundColor: COLORS.primary,
-    borderColor: COLORS.primary,
-  },
-  filterChipText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: COLORS.textSecondary,
-  },
-  filterChipTextActive: {
-    color: '#FFFFFF',
-  },
-  listSection: {
-    marginTop: 8,
-  },
-  listHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 12,
-  },
-  listTitle: {
-    fontSize: 16,
-    fontWeight: '800',
-    color: COLORS.textPrimary,
-  },
-  listCount: {
-    fontSize: 12,
-    color: COLORS.textSecondary,
-    fontWeight: '600',
-  },
-  emptyContainer: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 48,
-  },
-  emptyTitle: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: COLORS.textPrimary,
-    marginTop: 12,
-  },
-  emptySubtitle: {
-    fontSize: 12,
-    color: COLORS.textSecondary,
-    textAlign: 'center',
-    marginTop: 4,
-    paddingHorizontal: 32,
-  },
-  fab: {
-    position: 'absolute',
-    bottom: 118,
-    right: 20,
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: COLORS.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-    elevation: 8,
-  },
-});
+const createStyles = (COLORS: ThemeColors) =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: COLORS.background,
+    },
+    scrollContent: {
+      padding: 20,
+      paddingTop: 54,
+      paddingBottom: 190,
+    },
+    topBar: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      marginBottom: 20,
+      gap: 12,
+    },
+    greetingContainer: {
+      flex: 1,
+      minWidth: 0,
+    },
+    greeting: {
+      fontSize: 18,
+      fontWeight: '800',
+      color: COLORS.textPrimary,
+      lineHeight: 24,
+    },
+    subGreeting: {
+      fontSize: 12,
+      color: COLORS.textSecondary,
+      marginTop: 2,
+    },
+    topActions: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+      flexShrink: 0,
+    },
+    themeBtn: {
+      width: 40,
+      height: 40,
+      borderRadius: 20,
+      backgroundColor: COLORS.card,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderWidth: 1,
+      borderColor: COLORS.cardBorder,
+    },
+    avatarBtn: {
+      width: 42,
+      height: 42,
+      borderRadius: 21,
+      backgroundColor: COLORS.primarySoft,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderWidth: 1.5,
+      borderColor: COLORS.primary,
+      flexShrink: 0,
+    },
+    avatarText: {
+      fontSize: 16,
+      fontWeight: '800',
+      color: COLORS.primaryDark,
+    },
+    summaryCard: {
+      backgroundColor: COLORS.heroBannerBg,
+      borderRadius: 20,
+      padding: 20,
+      marginBottom: 20,
+    },
+    summaryTopRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+    },
+    bannerLogo: {
+      width: 34,
+      height: 34,
+      borderRadius: 8,
+    },
+    summaryLabel: {
+      color: '#A7F3D0',
+      fontSize: 11,
+      fontWeight: '800',
+      letterSpacing: 0.5,
+    },
+    summaryAmountRow: {
+      flexDirection: 'row',
+      alignItems: 'baseline',
+      marginVertical: 8,
+    },
+    summaryCurrent: {
+      color: '#FFFFFF',
+      fontSize: 24,
+      fontWeight: '800',
+    },
+    summaryTarget: {
+      color: '#D1FAE5',
+      fontSize: 14,
+      fontWeight: '600',
+    },
+    progressBarWrapper: {
+      marginVertical: 8,
+    },
+    statsBadgesRow: {
+      flexDirection: 'row',
+      gap: 8,
+      marginTop: 6,
+    },
+    statBadge: {
+      backgroundColor: 'rgba(255, 255, 255, 0.2)',
+      paddingHorizontal: 10,
+      paddingVertical: 5,
+      borderRadius: 8,
+    },
+    statBadgeText: {
+      color: '#FFFFFF',
+      fontSize: 11,
+      fontWeight: '700',
+    },
+    filterSection: {
+      marginBottom: 16,
+    },
+    filterScroll: {
+      gap: 8,
+    },
+    filterChip: {
+      paddingHorizontal: 16,
+      paddingVertical: 8,
+      borderRadius: 20,
+      backgroundColor: COLORS.card,
+      borderWidth: 1,
+      borderColor: COLORS.cardBorder,
+    },
+    filterChipActive: {
+      backgroundColor: COLORS.primaryBtn,
+      borderColor: COLORS.primaryBtn,
+    },
+    filterChipText: {
+      fontSize: 12,
+      fontWeight: '700',
+      color: COLORS.textSecondary,
+    },
+    filterChipTextActive: {
+      color: '#FFFFFF',
+    },
+    listSection: {
+      marginTop: 8,
+    },
+    listHeader: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      marginBottom: 12,
+    },
+    listTitle: {
+      fontSize: 16,
+      fontWeight: '800',
+      color: COLORS.textPrimary,
+    },
+    listCount: {
+      fontSize: 12,
+      color: COLORS.textSecondary,
+      fontWeight: '600',
+    },
+    emptyContainer: {
+      alignItems: 'center',
+      justifyContent: 'center',
+      paddingVertical: 48,
+    },
+    emptyTitle: {
+      fontSize: 15,
+      fontWeight: '700',
+      color: COLORS.textPrimary,
+      marginTop: 12,
+    },
+    emptySubtitle: {
+      fontSize: 12,
+      color: COLORS.textSecondary,
+      textAlign: 'center',
+      marginTop: 4,
+      paddingHorizontal: 32,
+    },
+    fab: {
+      position: 'absolute',
+      bottom: 118,
+      right: 20,
+      width: 56,
+      height: 56,
+      borderRadius: 28,
+      backgroundColor: COLORS.primaryBtn,
+      alignItems: 'center',
+      justifyContent: 'center',
+      elevation: 8,
+    },
+  });

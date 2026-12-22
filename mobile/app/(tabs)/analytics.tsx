@@ -19,16 +19,15 @@ import {
   Calendar,
   CheckCircle2,
   PieChart,
-  Send,
+  FileText,
 } from 'lucide-react-native';
-import { COLORS, SHADOWS } from '../../src/constants/theme';
+import { ThemeColors, useAppTheme } from '../../src/constants/theme';
 import { formatRupiah } from '../../src/utils/formatRupiah';
 import { useGoalStore } from '../../src/store/useGoalStore';
 import { useAuthStore } from '../../src/store/useAuthStore';
 import { usePreferenceStore } from '../../src/store/usePreferenceStore';
 import { transactionService } from '../../src/services/transactionService';
 import { SavingLog } from '../../src/types/transaction';
-import { buildAnalyticsRecapMessage, openWhatsAppMessage } from '../../src/utils/whatsappHelper';
 
 type PeriodFilter = '1 Bulan' | '3 Bulan' | '6 Bulan' | 'Semua';
 const PERIOD_CHIPS: PeriodFilter[] = ['1 Bulan', '3 Bulan', '6 Bulan', 'Semua'];
@@ -46,6 +45,8 @@ export default function AnalyticsScreen() {
   const { goals, fetchGoals } = useGoalStore();
   const { user } = useAuthStore();
   const { hideBalance } = usePreferenceStore();
+  const { colors, shadows } = useAppTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const [selectedPeriod, setSelectedPeriod] = useState<PeriodFilter>('6 Bulan');
   const [categoryViewMode, setCategoryViewMode] = useState<'progress' | 'allocation'>('progress');
   const [logs, setLogs] = useState<SavingLog[]>([]);
@@ -111,7 +112,16 @@ export default function AnalyticsScreen() {
     [filteredLogs]
   );
 
+  const withdrawCount = useMemo(
+    () => filteredLogs.filter((l) => l.type === 'withdraw').length,
+    [filteredLogs]
+  );
+
   const avgDeposit = depositCount > 0 ? Math.round(totalDeposit / depositCount) : 0;
+  const netCashflow = totalDeposit - totalWithdraw;
+  const totalFlow = totalDeposit + totalWithdraw;
+  const inflowSharePct = totalFlow > 0 ? Math.round((totalDeposit / totalFlow) * 100) : 0;
+  const outflowSharePct = totalFlow > 0 ? 100 - inflowSharePct : 0;
 
   // Tren 6 Bulan Terakhir berdasarkan logs aktual
   const monthlyData = useMemo(() => {
@@ -170,15 +180,54 @@ export default function AnalyticsScreen() {
 
   const totalAllCurrent = goals.reduce((sum, g) => sum + g.currentAmount, 0);
   const totalAllTarget = goals.reduce((sum, g) => sum + g.targetAmount, 0);
+  const remainingAllTarget = Math.max(totalAllTarget - totalAllCurrent, 0);
+  const overallPct =
+    totalAllTarget > 0 ? ((totalAllCurrent / totalAllTarget) * 100).toFixed(1) : '0';
   const completedGoalsCount = goals.filter((g) => g.status === 'completed').length;
   const activeGoalsCount = goals.filter((g) => g.status === 'active').length;
+  const cancelledGoalsCount = goals.filter((g) => g.status === 'cancelled').length;
+  const maskableAmount = (amount: number) =>
+    hideBalance ? 'Rp ••••••' : formatRupiah(amount);
+  const statusSummary = [
+    `${activeGoalsCount} Aktif`,
+    `${completedGoalsCount} Tercapai`,
+    ...(cancelledGoalsCount > 0 ? [`${cancelledGoalsCount} Batal`] : []),
+  ].join(' • ');
+
+  const recapRows = [
+    {
+      label: `Dana Masuk (${depositCount}x transaksi)`,
+      value: `+ ${maskableAmount(totalDeposit)}`,
+      valueColor: colors.primary,
+    },
+    {
+      label: `Dana Keluar (${withdrawCount}x transaksi)`,
+      value: `- ${maskableAmount(totalWithdraw)}`,
+      valueColor: colors.danger,
+    },
+    {
+      label: 'Total Dana Terkumpul',
+      value: `${maskableAmount(totalAllCurrent)} / ${maskableAmount(totalAllTarget)} (${overallPct}%)`,
+      valueColor: colors.textPrimary,
+    },
+    {
+      label: 'Sisa Kekurangan Target',
+      value: maskableAmount(remainingAllTarget),
+      valueColor: colors.textPrimary,
+    },
+    {
+      label: 'Status Target',
+      value: statusSummary,
+      valueColor: colors.textPrimary,
+    },
+  ];
 
   return (
     <View style={styles.container}>
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         refreshControl={
-          <RefreshControl refreshing={isLoading} onRefresh={loadData} colors={[COLORS.primary]} />
+          <RefreshControl refreshing={isLoading} onRefresh={loadData} colors={[colors.primary]} />
         }
       >
         <Text style={styles.pageTitle}>Analisis Finansial</Text>
@@ -208,9 +257,9 @@ export default function AnalyticsScreen() {
         </View>
 
         {/* Highlight Card Konsistensi */}
-        <View style={[styles.milestoneCard, SHADOWS.card]}>
+        <View style={[styles.milestoneCard, shadows.card]}>
           <View style={styles.awardCircle}>
-            <Award size={26} color={COLORS.primary} />
+            <Award size={26} color={colors.primary} />
           </View>
           <View style={styles.milestoneInfo}>
             <Text style={styles.milestoneBadge}>
@@ -232,10 +281,10 @@ export default function AnalyticsScreen() {
 
         {/* Ringkasan Finansial Periode Terpilih */}
         <View style={styles.metricsGrid}>
-          <View style={[styles.metricCard, SHADOWS.card]}>
+          <View style={[styles.metricCard, shadows.card]}>
             <View style={styles.metricHeader}>
               <Text style={styles.metricLabel}>TOTAL SETORAN</Text>
-              <ArrowDownLeft size={16} color={COLORS.primary} />
+              <ArrowDownLeft size={16} color={colors.primary} />
             </View>
             <Text style={styles.metricValuePrimary}>
               {hideBalance ? 'Rp ••••••' : formatRupiah(totalDeposit)}
@@ -243,10 +292,10 @@ export default function AnalyticsScreen() {
             <Text style={styles.metricSub}>{depositCount}x Transaksi</Text>
           </View>
 
-          <View style={[styles.metricCard, SHADOWS.card]}>
+          <View style={[styles.metricCard, shadows.card]}>
             <View style={styles.metricHeader}>
               <Text style={styles.metricLabel}>TOTAL PENARIKAN</Text>
-              <ArrowUpRight size={16} color={COLORS.danger} />
+              <ArrowUpRight size={16} color={colors.danger} />
             </View>
             <Text style={styles.metricValueDanger}>
               {hideBalance ? 'Rp ••••••' : formatRupiah(totalWithdraw)}
@@ -256,7 +305,7 @@ export default function AnalyticsScreen() {
         </View>
 
         <View style={styles.metricsGrid}>
-          <View style={[styles.metricCard, SHADOWS.card]}>
+          <View style={[styles.metricCard, shadows.card]}>
             <View style={styles.metricHeader}>
               <Text style={styles.metricLabel}>RATA-RATA SETORAN</Text>
               <Wallet size={16} color="#0284C7" />
@@ -267,10 +316,10 @@ export default function AnalyticsScreen() {
             <Text style={styles.metricSub}>Per satu kali nabung</Text>
           </View>
 
-          <View style={[styles.metricCard, SHADOWS.card]}>
+          <View style={[styles.metricCard, shadows.card]}>
             <View style={styles.metricHeader}>
               <Text style={styles.metricLabel}>TINGKAT KEBERHASILAN</Text>
-              <CheckCircle2 size={16} color="#059669" />
+              <CheckCircle2 size={16} color={colors.primary} />
             </View>
             <Text style={styles.metricValue}>
               {goals.length > 0
@@ -284,13 +333,13 @@ export default function AnalyticsScreen() {
         </View>
 
         {/* Visual Bar Chart Tren 6 Bulan Terakhir */}
-        <View style={[styles.chartCard, SHADOWS.card]}>
+        <View style={[styles.chartCard, shadows.card]}>
           <View style={styles.chartHeader}>
             <View>
               <Text style={styles.chartTitle}>Tren Setoran Tabungan</Text>
               <Text style={styles.chartSubtitle}>Aktivitas 6 bulan terakhir</Text>
             </View>
-            <TrendingUp size={20} color={COLORS.primary} />
+            <TrendingUp size={20} color={colors.primary} />
           </View>
 
           {selectedMonthIndex !== null && (
@@ -345,7 +394,7 @@ export default function AnalyticsScreen() {
         </View>
 
         {/* Distribusi Kategori Tabungan */}
-        <View style={[styles.categoryCard, SHADOWS.card]}>
+        <View style={[styles.categoryCard, shadows.card]}>
           <View style={styles.categoryCardHeader}>
             <View>
               <Text style={styles.categoryTitle}>Distribusi & Progres Kategori</Text>
@@ -355,7 +404,7 @@ export default function AnalyticsScreen() {
                   : 'Porsi alokasi dana dari total tabungan'}
               </Text>
             </View>
-            <PieChart size={18} color={COLORS.textSecondary} />
+            <PieChart size={18} color={colors.textSecondary} />
           </View>
 
           {/* Toggle View Mode Pills */}
@@ -363,7 +412,7 @@ export default function AnalyticsScreen() {
             <TouchableOpacity
               style={[
                 styles.categoryToggleBtn,
-                categoryViewMode === 'progress' && styles.categoryToggleBtnActive,
+                categoryViewMode === 'progress' && [styles.categoryToggleBtnActive, shadows.card],
               ]}
               onPress={() => setCategoryViewMode('progress')}
               activeOpacity={0.7}
@@ -380,7 +429,7 @@ export default function AnalyticsScreen() {
             <TouchableOpacity
               style={[
                 styles.categoryToggleBtn,
-                categoryViewMode === 'allocation' && styles.categoryToggleBtnActive,
+                categoryViewMode === 'allocation' && [styles.categoryToggleBtnActive, shadows.card],
               ]}
               onPress={() => setCategoryViewMode('allocation')}
               activeOpacity={0.7}
@@ -398,7 +447,7 @@ export default function AnalyticsScreen() {
 
           {categoryTotals.length === 0 ? (
             <View style={styles.emptyCategoryWrapper}>
-              <Sparkles size={24} color={COLORS.textSecondary} />
+              <Sparkles size={24} color={colors.textSecondary} />
               <Text style={styles.emptyCategoryText}>
                 Belum ada data tabungan per kategori. Buat target dan mulai menabung!
               </Text>
@@ -424,7 +473,7 @@ export default function AnalyticsScreen() {
                 ? Math.min(progressPct, 100)
                 : Math.min(allocationPct, 100);
 
-              const catColor = CATEGORY_COLORS[cat] || COLORS.primary;
+              const catColor = CATEGORY_COLORS[cat] || colors.primary;
 
               return (
                 <View key={cat} style={styles.categoryItem}>
@@ -469,425 +518,608 @@ export default function AnalyticsScreen() {
         </View>
 
         {/* Tips Finansial Pintar */}
-        <View style={[styles.insightCard, SHADOWS.card]}>
+        <View style={[styles.insightCard, shadows.card]}>
           <View style={styles.insightHeader}>
-            <Sparkles size={18} color={COLORS.primary} style={{ marginRight: 8 }} />
+            <Sparkles size={18} color={colors.primary} style={{ marginRight: 8 }} />
             <Text style={styles.insightTitle}>Rekomendasi Tabungan Rutin</Text>
           </View>
           <Text style={styles.insightText}>
             {activeGoalsCount > 0
-              ? `Saat ini Anda memiliki ${activeGoalsCount} target aktif dengan kekurangan dana ${formatRupiah(
-                  Math.max(totalAllTarget - totalAllCurrent, 0)
+              ? `Saat ini Anda memiliki ${activeGoalsCount} target aktif dengan kekurangan dana ${maskableAmount(
+                  remainingAllTarget
                 )}. Menabung rutin secara bertahap setiap minggu akan membantu mencapai target sebelum tenggat waktu.`
               : 'Semua target impian Anda telah selesai atau belum dibuat. Rencanakan target impian baru Anda sekarang!'}
           </Text>
+        </View>
 
-          <TouchableOpacity
-            style={styles.waRecapBtn}
-            onPress={() => {
-              const msg = buildAnalyticsRecapMessage({
-                userName: user?.name,
-                period: selectedPeriod,
-                totalDeposit,
-                totalWithdraw,
-                totalSaved: totalAllCurrent,
-                totalTarget: totalAllTarget,
-                activeCount: activeGoalsCount,
-                completedCount: completedGoalsCount,
-              });
-              openWhatsAppMessage(msg, user?.phoneNumber);
-            }}
-            activeOpacity={0.8}
-          >
-            <Send size={15} color="#FFFFFF" style={{ marginRight: 8 }} />
-            <Text style={styles.waRecapBtnText}>Kirim Rekap Analisis ke WhatsApp</Text>
-          </TouchableOpacity>
+        {/* Ringkasan Keuangan Langsung di Halaman (Gaya DANA / OVO) */}
+        <View testID="card-financial-recap" style={[styles.recapCard, shadows.card]}>
+          <View style={styles.recapHeader}>
+            <View style={styles.recapTitleGroup}>
+              <View style={styles.recapIconBox}>
+                <FileText size={18} color={colors.primary} />
+              </View>
+              <View>
+                <Text style={styles.recapTitle}>Ringkasan Keuangan</Text>
+                <Text style={styles.recapSubtitle}>
+                  {user?.name || 'Pengguna'} • Periode {selectedPeriod}
+                </Text>
+              </View>
+            </View>
+            <View style={styles.recapPeriodBadge}>
+              <Text style={styles.recapPeriodBadgeText}>{selectedPeriod}</Text>
+            </View>
+          </View>
+
+          <View style={styles.netCashflowBox}>
+            <Text style={styles.netCashflowLabel}>
+              Selisih Arus Tabungan ({selectedPeriod})
+            </Text>
+            <Text
+              style={[
+                styles.netCashflowValue,
+                netCashflow < 0 && { color: colors.danger },
+              ]}
+            >
+              {netCashflow >= 0 ? '+' : '-'} {maskableAmount(Math.abs(netCashflow))}
+            </Text>
+
+            <View style={styles.cashflowBarTrack}>
+              {totalFlow > 0 ? (
+                <>
+                  {inflowSharePct > 0 && (
+                    <View
+                      style={[
+                        styles.cashflowBarInflow,
+                        { width: `${inflowSharePct}%` },
+                      ]}
+                    />
+                  )}
+                  {outflowSharePct > 0 && (
+                    <View
+                      style={[
+                        styles.cashflowBarOutflow,
+                        { width: `${outflowSharePct}%` },
+                      ]}
+                    />
+                  )}
+                </>
+              ) : null}
+            </View>
+
+            <View style={styles.cashflowLegendRow}>
+              <View style={styles.cashflowLegendItem}>
+                <View style={[styles.legendDot, { backgroundColor: '#10B981' }]} />
+                <Text style={styles.cashflowLegendText}>
+                  Masuk {inflowSharePct}%
+                </Text>
+              </View>
+              <View style={styles.cashflowLegendItem}>
+                <View style={[styles.legendDot, { backgroundColor: '#EF4444' }]} />
+                <Text style={styles.cashflowLegendText}>
+                  Keluar {outflowSharePct}%
+                </Text>
+              </View>
+            </View>
+          </View>
+
+          <View style={styles.recapRowsContainer}>
+            {recapRows.map((row, idx) => (
+              <View
+                key={row.label}
+                style={[
+                  styles.recapRow,
+                  idx === recapRows.length - 1 && { borderBottomWidth: 0, paddingBottom: 0 },
+                ]}
+              >
+                <Text style={styles.recapRowLabel}>{row.label}</Text>
+                <Text style={[styles.recapRowValue, { color: row.valueColor }]}>
+                  {row.value}
+                </Text>
+              </View>
+            ))}
+          </View>
         </View>
       </ScrollView>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: COLORS.background,
-  },
-  scrollContent: {
-    padding: 20,
-    paddingTop: 54,
-    paddingBottom: 115,
-  },
-  pageTitle: {
-    fontSize: 22,
-    fontWeight: '800',
-    color: COLORS.textPrimary,
-  },
-  pageSubtitle: {
-    fontSize: 12,
-    color: COLORS.textSecondary,
-    marginTop: 2,
-    marginBottom: 16,
-  },
-  periodRow: {
-    flexDirection: 'row',
-    gap: 8,
-    marginBottom: 16,
-  },
-  periodChip: {
-    flex: 1,
-    paddingVertical: 9,
-    borderRadius: 12,
-    backgroundColor: '#F1F5F9',
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-  },
-  periodChipActive: {
-    backgroundColor: COLORS.primary,
-    borderColor: COLORS.primary,
-  },
-  periodChipText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: COLORS.textSecondary,
-  },
-  periodChipTextActive: {
-    color: '#FFFFFF',
-  },
-  milestoneCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 16,
-    padding: 16,
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 16,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-  },
-  awardCircle: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: COLORS.primarySoft,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 14,
-  },
-  milestoneInfo: {
-    flex: 1,
-  },
-  milestoneBadge: {
-    fontSize: 12,
-    fontWeight: '800',
-    color: COLORS.primary,
-    marginBottom: 2,
-  },
-  milestoneDesc: {
-    fontSize: 12,
-    color: COLORS.textSecondary,
-    lineHeight: 16,
-  },
-  metricsGrid: {
-    flexDirection: 'row',
-    gap: 12,
-    marginBottom: 12,
-  },
-  metricCard: {
-    flex: 1,
-    backgroundColor: '#FFFFFF',
-    borderRadius: 16,
-    padding: 14,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-  },
-  metricHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 6,
-  },
-  metricLabel: {
-    fontSize: 10,
-    fontWeight: '700',
-    color: COLORS.textSecondary,
-  },
-  metricValue: {
-    fontSize: 15,
-    fontWeight: '800',
-    color: COLORS.textPrimary,
-  },
-  metricValuePrimary: {
-    fontSize: 15,
-    fontWeight: '800',
-    color: COLORS.primary,
-  },
-  metricValueDanger: {
-    fontSize: 15,
-    fontWeight: '800',
-    color: COLORS.danger,
-  },
-  metricSub: {
-    fontSize: 11,
-    color: COLORS.textSecondary,
-    marginTop: 4,
-  },
-  chartCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 18,
-    padding: 18,
-    marginBottom: 16,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-  },
-  chartHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 14,
-  },
-  chartTitle: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: COLORS.textPrimary,
-  },
-  chartSubtitle: {
-    fontSize: 11,
-    color: COLORS.textSecondary,
-    marginTop: 2,
-  },
-  tooltipBox: {
-    backgroundColor: '#0F172A',
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    alignItems: 'center',
-    marginBottom: 12,
-  },
-  tooltipMonth: {
-    color: '#94A3B8',
-    fontSize: 11,
-    fontWeight: '600',
-  },
-  tooltipAmount: {
-    color: '#FFFFFF',
-    fontSize: 14,
-    fontWeight: '800',
-    marginTop: 2,
-  },
-  barsContainer: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-end',
-    height: 140,
-    paddingBottom: 4,
-  },
-  barColumn: {
-    flex: 1,
-    alignItems: 'center',
-    height: '100%',
-    justifyContent: 'flex-end',
-  },
-  barTrack: {
-    width: 22,
-    height: 110,
-    backgroundColor: '#F1F5F9',
-    borderRadius: 8,
-    justifyContent: 'flex-end',
-    overflow: 'hidden',
-  },
-  barFill: {
-    width: '100%',
-    backgroundColor: '#CBD5E1',
-    borderRadius: 8,
-  },
-  barFillCurrent: {
-    backgroundColor: COLORS.primary,
-  },
-  barFillSelected: {
-    backgroundColor: '#047857',
-  },
-  barLabel: {
-    fontSize: 11,
-    color: COLORS.textSecondary,
-    fontWeight: '600',
-    marginTop: 8,
-  },
-  barLabelCurrent: {
-    color: COLORS.primary,
-    fontWeight: '800',
-  },
-  barLabelSelected: {
-    color: '#047857',
-    fontWeight: '800',
-  },
-  chartHint: {
-    fontSize: 10,
-    color: '#94A3B8',
-    textAlign: 'center',
-    marginTop: 10,
-  },
-  categoryCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 18,
-    padding: 18,
-    marginBottom: 16,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-  },
-  categoryCardHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 14,
-  },
-  categoryTitle: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: COLORS.textPrimary,
-  },
-  categorySubtitle: {
-    fontSize: 11,
-    color: COLORS.textSecondary,
-    marginTop: 2,
-  },
-  categoryToggleRow: {
-    flexDirection: 'row',
-    backgroundColor: '#F1F5F9',
-    borderRadius: 10,
-    padding: 3,
-    marginBottom: 14,
-  },
-  categoryToggleBtn: {
-    flex: 1,
-    paddingVertical: 6,
-    borderRadius: 8,
-    alignItems: 'center',
-  },
-  categoryToggleBtnActive: {
-    backgroundColor: '#FFFFFF',
-    ...SHADOWS.card,
-  },
-  categoryToggleText: {
-    fontSize: 11,
-    fontWeight: '600',
-    color: COLORS.textSecondary,
-  },
-  categoryToggleTextActive: {
-    fontWeight: '700',
-    color: COLORS.primary,
-  },
-  emptyCategoryWrapper: {
-    alignItems: 'center',
-    paddingVertical: 20,
-  },
-  emptyCategoryText: {
-    fontSize: 12,
-    color: COLORS.textSecondary,
-    textAlign: 'center',
-    marginTop: 8,
-  },
-  categoryItem: {
-    marginBottom: 16,
-  },
-  categoryRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 6,
-  },
-  categoryLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  categoryColorDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    marginRight: 8,
-  },
-  categoryName: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: COLORS.textPrimary,
-    marginRight: 6,
-  },
-  categoryCount: {
-    fontSize: 11,
-    color: COLORS.textSecondary,
-  },
-  categoryRightAmounts: {
-    alignItems: 'flex-end',
-  },
-  categoryAmount: {
-    fontSize: 13,
-    fontWeight: '800',
-    color: COLORS.textPrimary,
-  },
-  categoryTargetSub: {
-    fontSize: 11,
-    color: COLORS.textSecondary,
-    fontWeight: '500',
-  },
-  categoryProgressTrack: {
-    height: 7,
-    backgroundColor: '#F1F5F9',
-    borderRadius: 4,
-    overflow: 'hidden',
-  },
-  categoryProgressFill: {
-    height: '100%',
-    borderRadius: 4,
-  },
-  categoryFooterRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginTop: 4,
-  },
-  categoryFooterProgress: {
-    fontSize: 11,
-    color: COLORS.textSecondary,
-  },
-  categoryFooterAllocation: {
-    fontSize: 11,
-    color: COLORS.textSecondary,
-    fontWeight: '600',
-  },
-  insightCard: {
-    backgroundColor: '#ECFDF5',
-    borderRadius: 16,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: '#A7F3D0',
-  },
-  insightHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 6,
-  },
-  insightTitle: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: COLORS.primary,
-  },
-  insightText: {
-    fontSize: 12,
-    color: '#065F46',
-    lineHeight: 18,
-  },
-  waRecapBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: COLORS.primary,
-    borderRadius: 12,
-    paddingVertical: 11,
-    marginTop: 14,
-  },
-  waRecapBtnText: {
-    color: '#FFFFFF',
-    fontSize: 12,
-    fontWeight: '700',
-  },
-});
+const createStyles = (COLORS: ThemeColors) =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: COLORS.background,
+    },
+    scrollContent: {
+      padding: 20,
+      paddingTop: 54,
+      paddingBottom: 115,
+    },
+    pageTitle: {
+      fontSize: 22,
+      fontWeight: '800',
+      color: COLORS.textPrimary,
+    },
+    pageSubtitle: {
+      fontSize: 12,
+      color: COLORS.textSecondary,
+      marginTop: 2,
+      marginBottom: 16,
+    },
+    periodRow: {
+      flexDirection: 'row',
+      gap: 8,
+      marginBottom: 16,
+    },
+    periodChip: {
+      flex: 1,
+      paddingVertical: 9,
+      borderRadius: 12,
+      backgroundColor: COLORS.chipBg,
+      alignItems: 'center',
+      borderWidth: 1,
+      borderColor: COLORS.cardBorder,
+    },
+    periodChipActive: {
+      backgroundColor: COLORS.primaryBtn,
+      borderColor: COLORS.primaryBtn,
+    },
+    periodChipText: {
+      fontSize: 12,
+      fontWeight: '700',
+      color: COLORS.textSecondary,
+    },
+    periodChipTextActive: {
+      color: '#FFFFFF',
+    },
+    milestoneCard: {
+      backgroundColor: COLORS.card,
+      borderRadius: 16,
+      padding: 16,
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginBottom: 16,
+      borderWidth: 1,
+      borderColor: COLORS.cardBorder,
+    },
+    awardCircle: {
+      width: 48,
+      height: 48,
+      borderRadius: 24,
+      backgroundColor: COLORS.primarySoft,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginRight: 14,
+    },
+    milestoneInfo: {
+      flex: 1,
+    },
+    milestoneBadge: {
+      fontSize: 12,
+      fontWeight: '800',
+      color: COLORS.primary,
+      marginBottom: 2,
+    },
+    milestoneDesc: {
+      fontSize: 12,
+      color: COLORS.textSecondary,
+      lineHeight: 16,
+    },
+    metricsGrid: {
+      flexDirection: 'row',
+      gap: 12,
+      marginBottom: 12,
+    },
+    metricCard: {
+      flex: 1,
+      backgroundColor: COLORS.card,
+      borderRadius: 16,
+      padding: 14,
+      borderWidth: 1,
+      borderColor: COLORS.cardBorder,
+    },
+    metricHeader: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      marginBottom: 6,
+    },
+    metricLabel: {
+      fontSize: 10,
+      fontWeight: '700',
+      color: COLORS.textSecondary,
+    },
+    metricValue: {
+      fontSize: 15,
+      fontWeight: '800',
+      color: COLORS.textPrimary,
+    },
+    metricValuePrimary: {
+      fontSize: 15,
+      fontWeight: '800',
+      color: COLORS.primary,
+    },
+    metricValueDanger: {
+      fontSize: 15,
+      fontWeight: '800',
+      color: COLORS.danger,
+    },
+    metricSub: {
+      fontSize: 11,
+      color: COLORS.textSecondary,
+      marginTop: 4,
+    },
+    chartCard: {
+      backgroundColor: COLORS.card,
+      borderRadius: 18,
+      padding: 18,
+      marginBottom: 16,
+      borderWidth: 1,
+      borderColor: COLORS.cardBorder,
+    },
+    chartHeader: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      marginBottom: 14,
+    },
+    chartTitle: {
+      fontSize: 15,
+      fontWeight: '700',
+      color: COLORS.textPrimary,
+    },
+    chartSubtitle: {
+      fontSize: 11,
+      color: COLORS.textSecondary,
+      marginTop: 2,
+    },
+    tooltipBox: {
+      backgroundColor: COLORS.isDark ? COLORS.cardSecondary : '#0F172A',
+      borderRadius: 10,
+      paddingHorizontal: 12,
+      paddingVertical: 8,
+      alignItems: 'center',
+      marginBottom: 12,
+    },
+    tooltipMonth: {
+      color: '#94A3B8',
+      fontSize: 11,
+      fontWeight: '600',
+    },
+    tooltipAmount: {
+      color: '#FFFFFF',
+      fontSize: 14,
+      fontWeight: '800',
+      marginTop: 2,
+    },
+    barsContainer: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'flex-end',
+      height: 140,
+      paddingBottom: 4,
+    },
+    barColumn: {
+      flex: 1,
+      alignItems: 'center',
+      height: '100%',
+      justifyContent: 'flex-end',
+    },
+    barTrack: {
+      width: 22,
+      height: 110,
+      backgroundColor: COLORS.divider,
+      borderRadius: 8,
+      justifyContent: 'flex-end',
+      overflow: 'hidden',
+    },
+    barFill: {
+      width: '100%',
+      backgroundColor: COLORS.barMuted,
+      borderRadius: 8,
+    },
+    barFillCurrent: {
+      backgroundColor: COLORS.primary,
+    },
+    barFillSelected: {
+      backgroundColor: COLORS.primaryDark,
+    },
+    barLabel: {
+      fontSize: 11,
+      color: COLORS.textSecondary,
+      fontWeight: '600',
+      marginTop: 8,
+    },
+    barLabelCurrent: {
+      color: COLORS.primary,
+      fontWeight: '800',
+    },
+    barLabelSelected: {
+      color: COLORS.primaryDark,
+      fontWeight: '800',
+    },
+    chartHint: {
+      fontSize: 10,
+      color: COLORS.textMuted,
+      textAlign: 'center',
+      marginTop: 10,
+    },
+    categoryCard: {
+      backgroundColor: COLORS.card,
+      borderRadius: 18,
+      padding: 18,
+      marginBottom: 16,
+      borderWidth: 1,
+      borderColor: COLORS.cardBorder,
+    },
+    categoryCardHeader: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      marginBottom: 14,
+    },
+    categoryTitle: {
+      fontSize: 15,
+      fontWeight: '700',
+      color: COLORS.textPrimary,
+    },
+    categorySubtitle: {
+      fontSize: 11,
+      color: COLORS.textSecondary,
+      marginTop: 2,
+    },
+    categoryToggleRow: {
+      flexDirection: 'row',
+      backgroundColor: COLORS.divider,
+      borderRadius: 10,
+      padding: 3,
+      marginBottom: 14,
+    },
+    categoryToggleBtn: {
+      flex: 1,
+      paddingVertical: 6,
+      borderRadius: 8,
+      alignItems: 'center',
+    },
+    categoryToggleBtnActive: {
+      backgroundColor: COLORS.card,
+    },
+    categoryToggleText: {
+      fontSize: 11,
+      fontWeight: '600',
+      color: COLORS.textSecondary,
+    },
+    categoryToggleTextActive: {
+      fontWeight: '700',
+      color: COLORS.primary,
+    },
+    emptyCategoryWrapper: {
+      alignItems: 'center',
+      paddingVertical: 20,
+    },
+    emptyCategoryText: {
+      fontSize: 12,
+      color: COLORS.textSecondary,
+      textAlign: 'center',
+      marginTop: 8,
+    },
+    categoryItem: {
+      marginBottom: 16,
+    },
+    categoryRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      marginBottom: 6,
+    },
+    categoryLeft: {
+      flexDirection: 'row',
+      alignItems: 'center',
+    },
+    categoryColorDot: {
+      width: 8,
+      height: 8,
+      borderRadius: 4,
+      marginRight: 8,
+    },
+    categoryName: {
+      fontSize: 13,
+      fontWeight: '700',
+      color: COLORS.textPrimary,
+      marginRight: 6,
+    },
+    categoryCount: {
+      fontSize: 11,
+      color: COLORS.textSecondary,
+    },
+    categoryRightAmounts: {
+      alignItems: 'flex-end',
+    },
+    categoryAmount: {
+      fontSize: 13,
+      fontWeight: '800',
+      color: COLORS.textPrimary,
+    },
+    categoryTargetSub: {
+      fontSize: 11,
+      color: COLORS.textSecondary,
+      fontWeight: '500',
+    },
+    categoryProgressTrack: {
+      height: 7,
+      backgroundColor: COLORS.progressTrack,
+      borderRadius: 4,
+      overflow: 'hidden',
+    },
+    categoryProgressFill: {
+      height: '100%',
+      borderRadius: 4,
+    },
+    categoryFooterRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      marginTop: 4,
+    },
+    categoryFooterProgress: {
+      fontSize: 11,
+      color: COLORS.textSecondary,
+    },
+    categoryFooterAllocation: {
+      fontSize: 11,
+      color: COLORS.textSecondary,
+      fontWeight: '600',
+    },
+    insightCard: {
+      backgroundColor: COLORS.primarySoft,
+      borderRadius: 16,
+      padding: 16,
+      borderWidth: 1,
+      borderColor: COLORS.primaryTint,
+    },
+    insightHeader: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginBottom: 6,
+    },
+    insightTitle: {
+      fontSize: 13,
+      fontWeight: '700',
+      color: COLORS.primary,
+    },
+    insightText: {
+      fontSize: 12,
+      color: COLORS.primaryDark,
+      lineHeight: 18,
+    },
+    recapCard: {
+      backgroundColor: COLORS.card,
+      borderRadius: 18,
+      padding: 18,
+      borderWidth: 1,
+      borderColor: COLORS.cardBorder,
+      marginTop: 14,
+    },
+    recapHeader: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      marginBottom: 14,
+    },
+    recapTitleGroup: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      flex: 1,
+    },
+    recapIconBox: {
+      width: 36,
+      height: 36,
+      borderRadius: 10,
+      backgroundColor: COLORS.primarySoft,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginRight: 10,
+    },
+    recapTitle: {
+      fontSize: 15,
+      fontWeight: '800',
+      color: COLORS.textPrimary,
+    },
+    recapSubtitle: {
+      fontSize: 11,
+      color: COLORS.textSecondary,
+      marginTop: 1,
+    },
+    recapPeriodBadge: {
+      backgroundColor: COLORS.primarySoft,
+      borderRadius: 999,
+      paddingHorizontal: 10,
+      paddingVertical: 4,
+      borderWidth: 1,
+      borderColor: COLORS.primaryTint,
+    },
+    recapPeriodBadgeText: {
+      fontSize: 11,
+      fontWeight: '700',
+      color: COLORS.primaryDark,
+    },
+    netCashflowBox: {
+      backgroundColor: COLORS.cardSecondary,
+      borderRadius: 14,
+      padding: 14,
+      borderWidth: 1,
+      borderColor: COLORS.cardBorder,
+      marginBottom: 14,
+    },
+    netCashflowLabel: {
+      fontSize: 11,
+      fontWeight: '600',
+      color: COLORS.textSecondary,
+    },
+    netCashflowValue: {
+      fontSize: 20,
+      fontWeight: '800',
+      color: COLORS.primary,
+      marginTop: 4,
+      marginBottom: 10,
+    },
+    cashflowBarTrack: {
+      height: 8,
+      borderRadius: 4,
+      backgroundColor: COLORS.progressTrack,
+      flexDirection: 'row',
+      overflow: 'hidden',
+    },
+    cashflowBarInflow: {
+      height: '100%',
+      backgroundColor: '#10B981',
+    },
+    cashflowBarOutflow: {
+      height: '100%',
+      backgroundColor: '#EF4444',
+    },
+    cashflowLegendRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      marginTop: 8,
+    },
+    cashflowLegendItem: {
+      flexDirection: 'row',
+      alignItems: 'center',
+    },
+    legendDot: {
+      width: 8,
+      height: 8,
+      borderRadius: 4,
+      marginRight: 6,
+    },
+    cashflowLegendText: {
+      fontSize: 11,
+      fontWeight: '600',
+      color: COLORS.textSecondary,
+    },
+    recapRowsContainer: {
+      gap: 2,
+    },
+    recapRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      paddingVertical: 10,
+      borderBottomWidth: 1,
+      borderBottomColor: COLORS.divider,
+      gap: 10,
+    },
+    recapRowLabel: {
+      fontSize: 12,
+      color: COLORS.textSecondary,
+      flexShrink: 1,
+    },
+    recapRowValue: {
+      fontSize: 12,
+      fontWeight: '700',
+      textAlign: 'right',
+      flexShrink: 0,
+    },
+  });

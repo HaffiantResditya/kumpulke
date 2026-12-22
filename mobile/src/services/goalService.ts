@@ -71,6 +71,7 @@ export const goalService = {
     if (input.targetDate !== undefined) updates.target_date = input.targetDate;
     if (input.imageUrl !== undefined) updates.image_url = input.imageUrl;
     if (input.status !== undefined) updates.status = input.status;
+    if (input.completedAt !== undefined) updates.completed_at = input.completedAt;
 
     const { data, error } = await supabase
       .from('goals')
@@ -85,6 +86,17 @@ export const goalService = {
 
   async cancelGoal(id: string): Promise<Goal> {
     return this.updateGoal(id, { status: 'cancelled' });
+  },
+
+  /**
+   * Kembalikan target yang dibatalkan ke status 'active' (atau 'completed' jika saldo sudah >= target).
+   */
+  async restoreGoal(goal: Pick<Goal, 'id' | 'currentAmount' | 'targetAmount'>): Promise<Goal> {
+    const isCompleted = goal.currentAmount >= goal.targetAmount;
+    return this.updateGoal(goal.id, {
+      status: isCompleted ? 'completed' : 'active',
+      completedAt: isCompleted ? new Date().toISOString() : null,
+    });
   },
 
   async deleteGoal(id: string): Promise<void> {

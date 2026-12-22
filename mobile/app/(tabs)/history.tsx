@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useMemo } from 'react';
 import {
   View,
   Text,
@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { Search, ArrowDownLeft, ArrowUpRight } from 'lucide-react-native';
-import { COLORS, SHADOWS } from '../../src/constants/theme';
+import { ThemeColors, useAppTheme } from '../../src/constants/theme';
 import { formatRupiah } from '../../src/utils/formatRupiah';
 import { transactionService } from '../../src/services/transactionService';
 import { usePreferenceStore } from '../../src/store/usePreferenceStore';
@@ -21,6 +21,8 @@ export default function HistoryScreen() {
   const [searchQuery, setSearchQuery] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const { hideBalance } = usePreferenceStore();
+  const { colors, shadows } = useAppTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
 
   const fetchHistory = useCallback(async () => {
     try {
@@ -58,7 +60,7 @@ export default function HistoryScreen() {
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         refreshControl={
-          <RefreshControl refreshing={isLoading} onRefresh={fetchHistory} colors={[COLORS.primary]} />
+          <RefreshControl refreshing={isLoading} onRefresh={fetchHistory} colors={[colors.primary]} />
         }
       >
         <Text style={styles.pageTitle}>Riwayat Tabungan</Text>
@@ -66,18 +68,18 @@ export default function HistoryScreen() {
 
         {/* Search Bar */}
         <View style={styles.searchWrapper}>
-          <Search size={18} color={COLORS.textSecondary} style={{ marginRight: 8 }} />
+          <Search size={18} color={colors.textSecondary} style={{ marginRight: 8 }} />
           <TextInput
             style={styles.searchInput}
             placeholder="Cari catatan tabungan atau topik..."
-            placeholderTextColor="#94A3B8"
+            placeholderTextColor={colors.textMuted}
             value={searchQuery}
             onChangeText={setSearchQuery}
           />
         </View>
 
         {/* Summary Banner */}
-        <View style={[styles.banner, SHADOWS.card]}>
+        <View style={[styles.banner, shadows.card]}>
           <Text style={styles.bannerLabel}>TOTAL TRANSAKSI MENABUNG</Text>
           <Text style={styles.bannerAmount}>
             {hideBalance ? 'Rp ••••••' : formatRupiah(totalTransacted)}
@@ -90,7 +92,7 @@ export default function HistoryScreen() {
           <Text style={styles.listHeader}>Aktivitas Transaksi</Text>
 
           {isLoading && logs.length === 0 ? (
-            <ActivityIndicator size="small" color={COLORS.primary} style={{ marginTop: 24 }} />
+            <ActivityIndicator size="small" color={colors.primary} style={{ marginTop: 24 }} />
           ) : filteredLogs.length === 0 ? (
             <View style={styles.emptyState}>
               <Text style={styles.emptyText}>Belum ada riwayat transaksi ditemukan.</Text>
@@ -99,12 +101,12 @@ export default function HistoryScreen() {
             filteredLogs.map((log) => {
               const isDeposit = log.type === 'deposit';
               return (
-                <View key={log.id} style={[styles.transactionCard, SHADOWS.card]}>
+                <View key={log.id} style={[styles.transactionCard, shadows.card]}>
                   <View style={[styles.iconCircle, isDeposit ? styles.circleDeposit : styles.circleWithdraw]}>
                     {isDeposit ? (
-                      <ArrowDownLeft size={18} color={COLORS.primary} />
+                      <ArrowDownLeft size={18} color={colors.primary} />
                     ) : (
-                      <ArrowUpRight size={18} color={COLORS.danger} />
+                      <ArrowUpRight size={18} color={colors.danger} />
                     )}
                   </View>
                   <View style={styles.cardInfo}>
@@ -131,136 +133,137 @@ export default function HistoryScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: COLORS.background,
-  },
-  scrollContent: {
-    padding: 20,
-    paddingTop: 54,
-    paddingBottom: 115,
-  },
-  pageTitle: {
-    fontSize: 22,
-    fontWeight: '800',
-    color: COLORS.textPrimary,
-  },
-  pageSubtitle: {
-    fontSize: 12,
-    color: COLORS.textSecondary,
-    marginTop: 2,
-    marginBottom: 16,
-  },
-  searchWrapper: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    borderRadius: 14,
-    paddingHorizontal: 14,
-    height: 46,
-    marginBottom: 16,
-  },
-  searchInput: {
-    flex: 1,
-    fontSize: 13,
-    color: COLORS.textPrimary,
-  },
-  banner: {
-    backgroundColor: COLORS.primarySoft,
-    borderWidth: 1,
-    borderColor: COLORS.primaryTint,
-    borderRadius: 16,
-    padding: 16,
-    marginBottom: 20,
-  },
-  bannerLabel: {
-    fontSize: 10,
-    fontWeight: '800',
-    color: COLORS.primaryDark,
-    letterSpacing: 0.5,
-  },
-  bannerAmount: {
-    fontSize: 22,
-    fontWeight: '800',
-    color: COLORS.primaryDark,
-    marginVertical: 4,
-  },
-  bannerCount: {
-    fontSize: 11,
-    color: COLORS.textSecondary,
-    fontWeight: '500',
-  },
-  listSection: {
-    marginTop: 4,
-  },
-  listHeader: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: COLORS.textPrimary,
-    marginBottom: 12,
-  },
-  transactionCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#FFFFFF',
-    borderRadius: 14,
-    padding: 14,
-    marginBottom: 10,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-  },
-  iconCircle: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 12,
-  },
-  circleDeposit: {
-    backgroundColor: COLORS.primarySoft,
-  },
-  circleWithdraw: {
-    backgroundColor: '#FEE2E2',
-  },
-  cardInfo: {
-    flex: 1,
-  },
-  goalTitle: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: COLORS.textPrimary,
-  },
-  noteText: {
-    fontSize: 12,
-    color: COLORS.textSecondary,
-    marginTop: 1,
-  },
-  dateText: {
-    fontSize: 10,
-    color: '#94A3B8',
-    marginTop: 3,
-  },
-  amountText: {
-    fontSize: 14,
-    fontWeight: '800',
-  },
-  depositText: {
-    color: COLORS.primary,
-  },
-  withdrawText: {
-    color: COLORS.danger,
-  },
-  emptyState: {
-    alignItems: 'center',
-    paddingVertical: 36,
-  },
-  emptyText: {
-    fontSize: 13,
-    color: COLORS.textSecondary,
-  },
-});
+const createStyles = (COLORS: ThemeColors) =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: COLORS.background,
+    },
+    scrollContent: {
+      padding: 20,
+      paddingTop: 54,
+      paddingBottom: 115,
+    },
+    pageTitle: {
+      fontSize: 22,
+      fontWeight: '800',
+      color: COLORS.textPrimary,
+    },
+    pageSubtitle: {
+      fontSize: 12,
+      color: COLORS.textSecondary,
+      marginTop: 2,
+      marginBottom: 16,
+    },
+    searchWrapper: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: COLORS.card,
+      borderWidth: 1,
+      borderColor: COLORS.cardBorder,
+      borderRadius: 14,
+      paddingHorizontal: 14,
+      height: 46,
+      marginBottom: 16,
+    },
+    searchInput: {
+      flex: 1,
+      fontSize: 13,
+      color: COLORS.textPrimary,
+    },
+    banner: {
+      backgroundColor: COLORS.primarySoft,
+      borderWidth: 1,
+      borderColor: COLORS.primaryTint,
+      borderRadius: 16,
+      padding: 16,
+      marginBottom: 20,
+    },
+    bannerLabel: {
+      fontSize: 10,
+      fontWeight: '800',
+      color: COLORS.primaryDark,
+      letterSpacing: 0.5,
+    },
+    bannerAmount: {
+      fontSize: 22,
+      fontWeight: '800',
+      color: COLORS.primaryDark,
+      marginVertical: 4,
+    },
+    bannerCount: {
+      fontSize: 11,
+      color: COLORS.textSecondary,
+      fontWeight: '500',
+    },
+    listSection: {
+      marginTop: 4,
+    },
+    listHeader: {
+      fontSize: 15,
+      fontWeight: '700',
+      color: COLORS.textPrimary,
+      marginBottom: 12,
+    },
+    transactionCard: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: COLORS.card,
+      borderRadius: 14,
+      padding: 14,
+      marginBottom: 10,
+      borderWidth: 1,
+      borderColor: COLORS.cardBorder,
+    },
+    iconCircle: {
+      width: 38,
+      height: 38,
+      borderRadius: 19,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginRight: 12,
+    },
+    circleDeposit: {
+      backgroundColor: COLORS.primarySoft,
+    },
+    circleWithdraw: {
+      backgroundColor: COLORS.dangerBg,
+    },
+    cardInfo: {
+      flex: 1,
+    },
+    goalTitle: {
+      fontSize: 14,
+      fontWeight: '700',
+      color: COLORS.textPrimary,
+    },
+    noteText: {
+      fontSize: 12,
+      color: COLORS.textSecondary,
+      marginTop: 1,
+    },
+    dateText: {
+      fontSize: 10,
+      color: COLORS.textMuted,
+      marginTop: 3,
+    },
+    amountText: {
+      fontSize: 14,
+      fontWeight: '800',
+    },
+    depositText: {
+      color: COLORS.primary,
+    },
+    withdrawText: {
+      color: COLORS.danger,
+    },
+    emptyState: {
+      alignItems: 'center',
+      paddingVertical: 36,
+    },
+    emptyText: {
+      fontSize: 13,
+      color: COLORS.textSecondary,
+    },
+  });
 

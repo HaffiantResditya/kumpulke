@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
   View,
   Text,
@@ -14,7 +14,7 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { User, Mail, Phone, Lock, Eye, EyeOff, CheckCircle2, AlertCircle } from 'lucide-react-native';
-import { COLORS } from '../../src/constants/theme';
+import { ThemeColors, useAppTheme } from '../../src/constants/theme';
 import { authService } from '../../src/services/authService';
 import { useAuthStore } from '../../src/store/useAuthStore';
 import { formatAuthError } from '../../src/utils/authErrorHelper';
@@ -22,6 +22,8 @@ import { formatAuthError } from '../../src/utils/authErrorHelper';
 export default function RegisterScreen() {
   const router = useRouter();
   const { setUser } = useAuthStore();
+  const { colors } = useAppTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -138,19 +140,19 @@ export default function RegisterScreen() {
           <Text style={styles.formSubtitle}>Catat target tabungan, kelola impian, dan capai tujuan finansialmu</Text>
 
           {errorMessage ? (
-            <View style={{ backgroundColor: '#FEF2F2', borderColor: '#FECACA', borderWidth: 1, borderRadius: 10, padding: 12, marginBottom: 14 }}>
-              <Text style={{ color: '#DC2626', fontSize: 12, fontWeight: '600', lineHeight: 18 }}>{errorMessage}</Text>
+            <View style={styles.errorBanner}>
+              <Text style={styles.errorBannerText}>{errorMessage}</Text>
             </View>
           ) : null}
 
           <Text style={styles.fieldLabel}>Nama Lengkap</Text>
           <View style={styles.inputWrapper}>
-            <User size={18} color={COLORS.textSecondary} style={styles.inputIcon} />
+            <User size={18} color={colors.textSecondary} style={styles.inputIcon} />
             <TextInput
               testID="input-name"
               style={styles.input}
               placeholder="Budi Santoso"
-              placeholderTextColor="#94A3B8"
+              placeholderTextColor={colors.textMuted}
               value={name}
               onChangeText={setName}
             />
@@ -158,12 +160,12 @@ export default function RegisterScreen() {
 
           <Text style={styles.fieldLabel}>Email</Text>
           <View style={styles.inputWrapper}>
-            <Mail size={18} color={COLORS.textSecondary} style={styles.inputIcon} />
+            <Mail size={18} color={colors.textSecondary} style={styles.inputIcon} />
             <TextInput
               testID="input-email"
               style={styles.input}
               placeholder="budi.santoso@gmail.com"
-              placeholderTextColor="#94A3B8"
+              placeholderTextColor={colors.textMuted}
               keyboardType="email-address"
               autoCapitalize="none"
               value={email}
@@ -173,12 +175,12 @@ export default function RegisterScreen() {
 
           <Text style={styles.fieldLabel}>Nomor WhatsApp / HP</Text>
           <View style={styles.inputWrapper}>
-            <Phone size={18} color={COLORS.textSecondary} style={styles.inputIcon} />
+            <Phone size={18} color={colors.textSecondary} style={styles.inputIcon} />
             <TextInput
               testID="input-phone"
               style={styles.input}
               placeholder="+62 812 3456 7890"
-              placeholderTextColor="#94A3B8"
+              placeholderTextColor={colors.textMuted}
               keyboardType="phone-pad"
               value={phoneNumber}
               onChangeText={setPhoneNumber}
@@ -198,10 +200,10 @@ export default function RegisterScreen() {
               size={18}
               color={
                 !hasPasswordInput
-                  ? COLORS.textSecondary
+                  ? colors.textSecondary
                   : isPasswordValidLength
-                  ? COLORS.primary
-                  : COLORS.warning
+                  ? colors.primary
+                  : colors.warning
               }
               style={styles.inputIcon}
             />
@@ -209,23 +211,23 @@ export default function RegisterScreen() {
               testID="input-password"
               style={styles.input}
               placeholder="Minimal 8 karakter"
-              placeholderTextColor="#94A3B8"
+              placeholderTextColor={colors.textMuted}
               secureTextEntry={!showPassword}
               value={password}
               onChangeText={setPassword}
             />
             <TouchableOpacity onPress={() => setShowPassword(!showPassword)}>
               {showPassword ? (
-                <EyeOff size={18} color={COLORS.textSecondary} />
+                <EyeOff size={18} color={colors.textSecondary} />
               ) : (
-                <Eye size={18} color={COLORS.textSecondary} />
+                <Eye size={18} color={colors.textSecondary} />
               )}
             </TouchableOpacity>
           </View>
 
           {hasPasswordInput && !isPasswordValidLength && (
             <View testID="password-length-status" style={styles.matchStatusRow}>
-              <AlertCircle size={14} color={COLORS.warning} style={{ marginRight: 6 }} />
+              <AlertCircle size={14} color={colors.warning} style={{ marginRight: 6 }} />
               <Text style={styles.matchStatusWarning}>
                 Minimal {MIN_PASSWORD_LENGTH} karakter ({password.length}/{MIN_PASSWORD_LENGTH})
               </Text>
@@ -249,12 +251,12 @@ export default function RegisterScreen() {
               size={18}
               color={
                 !hasConfirmInput
-                  ? COLORS.textSecondary
+                  ? colors.textSecondary
                   : passwordsMatch
                   ? isPasswordValidLength
-                    ? COLORS.primary
-                    : COLORS.warning
-                  : COLORS.danger
+                    ? colors.primary
+                    : colors.warning
+                  : colors.danger
               }
               style={styles.inputIcon}
             />
@@ -262,16 +264,16 @@ export default function RegisterScreen() {
               testID="input-confirm-password"
               style={styles.input}
               placeholder="Ulangi kata sandi Anda"
-              placeholderTextColor="#94A3B8"
+              placeholderTextColor={colors.textMuted}
               secureTextEntry={!showConfirmPassword}
               value={confirmPassword}
               onChangeText={setConfirmPassword}
             />
             <TouchableOpacity onPress={() => setShowConfirmPassword(!showConfirmPassword)}>
               {showConfirmPassword ? (
-                <EyeOff size={18} color={COLORS.textSecondary} />
+                <EyeOff size={18} color={colors.textSecondary} />
               ) : (
-                <Eye size={18} color={COLORS.textSecondary} />
+                <Eye size={18} color={colors.textSecondary} />
               )}
             </TouchableOpacity>
           </View>
@@ -280,19 +282,19 @@ export default function RegisterScreen() {
             <View testID="password-match-status" style={styles.matchStatusRow}>
               {passwordsMatch && isPasswordValidLength ? (
                 <>
-                  <CheckCircle2 size={14} color={COLORS.primary} style={{ marginRight: 6 }} />
+                  <CheckCircle2 size={14} color={colors.primary} style={{ marginRight: 6 }} />
                   <Text style={styles.matchStatusSuccess}>Kata sandi cocok</Text>
                 </>
               ) : passwordsMatch ? (
                 <>
-                  <AlertCircle size={14} color={COLORS.warning} style={{ marginRight: 6 }} />
+                  <AlertCircle size={14} color={colors.warning} style={{ marginRight: 6 }} />
                   <Text style={styles.matchStatusWarning}>
                     Kata sandi cocok, tetapi minimal {MIN_PASSWORD_LENGTH} karakter
                   </Text>
                 </>
               ) : (
                 <>
-                  <AlertCircle size={14} color={COLORS.danger} style={{ marginRight: 6 }} />
+                  <AlertCircle size={14} color={colors.danger} style={{ marginRight: 6 }} />
                   <Text style={styles.matchStatusError}>Kata sandi tidak cocok</Text>
                 </>
               )}
@@ -338,169 +340,184 @@ export default function RegisterScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: COLORS.background,
-  },
-  scrollContent: {
-    flexGrow: 1,
-    justifyContent: 'center',
-    padding: 24,
-  },
-  brandHeader: {
-    alignItems: 'center',
-    marginBottom: 20,
-  },
-  logoImage: {
-    width: 60,
-    height: 60,
-    marginBottom: 8,
-  },
-  appName: {
-    fontSize: 24,
-    fontWeight: '800',
-    color: COLORS.textPrimary,
-  },
-  appTagline: {
-    fontSize: 13,
-    color: COLORS.textSecondary,
-    marginTop: 2,
-  },
-  formCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 20,
-    padding: 24,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-  },
-  formTitle: {
-    fontSize: 18,
-    fontWeight: '800',
-    color: COLORS.textPrimary,
-  },
-  formSubtitle: {
-    fontSize: 12,
-    color: COLORS.textSecondary,
-    marginTop: 4,
-    marginBottom: 18,
-  },
-  fieldLabel: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: COLORS.textPrimary,
-    marginBottom: 6,
-  },
-  inputWrapper: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    backgroundColor: '#F8FAFC',
-    marginBottom: 14,
-    height: 48,
-  },
-  inputWrapperSuccess: {
-    borderColor: COLORS.primary,
-    backgroundColor: '#F0FDF4',
-  },
-  inputWrapperWarning: {
-    borderColor: COLORS.warning,
-    backgroundColor: '#FFFBEB',
-  },
-  inputWrapperError: {
-    borderColor: COLORS.danger,
-    backgroundColor: '#FEF2F2',
-  },
-  matchStatusRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 14,
-    paddingHorizontal: 2,
-  },
-  matchStatusSuccess: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: COLORS.primary,
-  },
-  matchStatusWarning: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: COLORS.warning,
-  },
-  matchStatusError: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: COLORS.danger,
-  },
-  inputIcon: {
-    marginRight: 10,
-  },
-  input: {
-    flex: 1,
-    fontSize: 14,
-    color: COLORS.textPrimary,
-  },
-  checkboxRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    marginVertical: 14,
-  },
-  checkbox: {
-    width: 18,
-    height: 18,
-    borderRadius: 5,
-    borderWidth: 1.5,
-    borderColor: '#94A3B8',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 8,
-    marginTop: 2,
-  },
-  checkboxActive: {
-    backgroundColor: COLORS.primary,
-    borderColor: COLORS.primary,
-  },
-  checkmark: {
-    color: '#FFFFFF',
-    fontSize: 11,
-    fontWeight: '800',
-  },
-  checkboxLabel: {
-    flex: 1,
-    fontSize: 12,
-    color: COLORS.textSecondary,
-    lineHeight: 18,
-  },
-  registerBtn: {
-    backgroundColor: COLORS.primary,
-    height: 48,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 6,
-  },
-  registerBtnText: {
-    color: '#FFFFFF',
-    fontSize: 15,
-    fontWeight: '700',
-  },
-  loginPrompt: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginTop: 18,
-  },
-  loginPromptText: {
-    fontSize: 13,
-    color: COLORS.textSecondary,
-  },
-  loginLink: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: COLORS.primary,
-  },
-});
+const createStyles = (COLORS: ThemeColors) =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: COLORS.background,
+    },
+    scrollContent: {
+      flexGrow: 1,
+      justifyContent: 'center',
+      padding: 24,
+    },
+    brandHeader: {
+      alignItems: 'center',
+      marginBottom: 20,
+    },
+    logoImage: {
+      width: 60,
+      height: 60,
+      marginBottom: 8,
+    },
+    appName: {
+      fontSize: 24,
+      fontWeight: '800',
+      color: COLORS.textPrimary,
+    },
+    appTagline: {
+      fontSize: 13,
+      color: COLORS.textSecondary,
+      marginTop: 2,
+    },
+    formCard: {
+      backgroundColor: COLORS.card,
+      borderRadius: 20,
+      padding: 24,
+      borderWidth: 1,
+      borderColor: COLORS.cardBorder,
+    },
+    errorBanner: {
+      backgroundColor: COLORS.dangerBg,
+      borderColor: COLORS.dangerBorder,
+      borderWidth: 1,
+      borderRadius: 10,
+      padding: 12,
+      marginBottom: 14,
+    },
+    errorBannerText: {
+      color: COLORS.danger,
+      fontSize: 12,
+      fontWeight: '600',
+      lineHeight: 18,
+    },
+    formTitle: {
+      fontSize: 18,
+      fontWeight: '800',
+      color: COLORS.textPrimary,
+    },
+    formSubtitle: {
+      fontSize: 12,
+      color: COLORS.textSecondary,
+      marginTop: 4,
+      marginBottom: 18,
+    },
+    fieldLabel: {
+      fontSize: 13,
+      fontWeight: '600',
+      color: COLORS.textPrimary,
+      marginBottom: 6,
+    },
+    inputWrapper: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      borderWidth: 1,
+      borderColor: COLORS.inputBorder,
+      borderRadius: 12,
+      paddingHorizontal: 12,
+      backgroundColor: COLORS.inputBg,
+      marginBottom: 14,
+      height: 48,
+    },
+    inputWrapperSuccess: {
+      borderColor: COLORS.primary,
+      backgroundColor: COLORS.primarySoft,
+    },
+    inputWrapperWarning: {
+      borderColor: COLORS.warning,
+      backgroundColor: COLORS.warningBg,
+    },
+    inputWrapperError: {
+      borderColor: COLORS.danger,
+      backgroundColor: COLORS.dangerBg,
+    },
+    matchStatusRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginBottom: 14,
+      paddingHorizontal: 2,
+    },
+    matchStatusSuccess: {
+      fontSize: 12,
+      fontWeight: '600',
+      color: COLORS.primary,
+    },
+    matchStatusWarning: {
+      fontSize: 12,
+      fontWeight: '600',
+      color: COLORS.warning,
+    },
+    matchStatusError: {
+      fontSize: 12,
+      fontWeight: '600',
+      color: COLORS.danger,
+    },
+    inputIcon: {
+      marginRight: 10,
+    },
+    input: {
+      flex: 1,
+      fontSize: 14,
+      color: COLORS.textPrimary,
+    },
+    checkboxRow: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      marginVertical: 14,
+    },
+    checkbox: {
+      width: 18,
+      height: 18,
+      borderRadius: 5,
+      borderWidth: 1.5,
+      borderColor: COLORS.textMuted,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginRight: 8,
+      marginTop: 2,
+    },
+    checkboxActive: {
+      backgroundColor: COLORS.primaryBtn,
+      borderColor: COLORS.primaryBtn,
+    },
+    checkmark: {
+      color: '#FFFFFF',
+      fontSize: 11,
+      fontWeight: '800',
+    },
+    checkboxLabel: {
+      flex: 1,
+      fontSize: 12,
+      color: COLORS.textSecondary,
+      lineHeight: 18,
+    },
+    registerBtn: {
+      backgroundColor: COLORS.primaryBtn,
+      height: 48,
+      borderRadius: 12,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginTop: 6,
+    },
+    registerBtnText: {
+      color: '#FFFFFF',
+      fontSize: 15,
+      fontWeight: '700',
+    },
+    loginPrompt: {
+      flexDirection: 'row',
+      justifyContent: 'center',
+      alignItems: 'center',
+      marginTop: 18,
+    },
+    loginPromptText: {
+      fontSize: 13,
+      color: COLORS.textSecondary,
+    },
+    loginLink: {
+      fontSize: 13,
+      fontWeight: '700',
+      color: COLORS.primary,
+    },
+  });
 

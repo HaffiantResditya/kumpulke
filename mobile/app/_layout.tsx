@@ -4,16 +4,67 @@ import { StatusBar } from 'expo-status-bar';
 import { useAuthStore } from '../src/store/useAuthStore';
 import { usePreferenceStore } from '../src/store/usePreferenceStore';
 import { configureNotifications } from '../src/services/notificationService';
-import { View, ActivityIndicator, StyleSheet } from 'react-native';
-import { COLORS } from '../src/constants/theme';
+import { View, ActivityIndicator, StyleSheet, TouchableOpacity, Platform } from 'react-native';
+import { ArrowLeft } from 'lucide-react-native';
+import { ThemeColors, useAppTheme } from '../src/constants/theme';
 import { supabase } from '../src/lib/supabase';
+import { safeGoBack } from '../src/utils/navigation';
+
+function HeaderBackButton({
+  fallback = '/(tabs)',
+  tintColor,
+}: {
+  fallback?: string;
+  tintColor: string;
+}) {
+  const router = useRouter();
+  return (
+    <TouchableOpacity
+      testID="btn-header-back"
+      onPress={() => safeGoBack(router, fallback)}
+      accessibilityRole="button"
+      accessibilityLabel="Kembali"
+      hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+      style={styles.headerBackBtn}
+    >
+      <ArrowLeft size={22} color={tintColor} />
+    </TouchableOpacity>
+  );
+}
+
+function createGoalScreenOptions(
+  title: string,
+  colors: ThemeColors,
+  resolveFallback?: (route: any) => string
+) {
+  return ({ route }: any) => ({
+    headerShown: true,
+    title,
+    headerTintColor: colors.textPrimary,
+    headerStyle: { backgroundColor: colors.headerBg },
+    headerShadowVisible: !colors.isDark,
+    headerLeft: () => (
+      <HeaderBackButton
+        fallback={resolveFallback ? resolveFallback(route) : '/(tabs)'}
+        tintColor={colors.textPrimary}
+      />
+    ),
+  });
+}
 
 export default function RootLayout() {
   const { initialize, isLoading, isAuthenticated, isPasswordRecovery, setUser } = useAuthStore();
   const { loadPreferences } = usePreferenceStore();
+  const { isDark, colors } = useAppTheme();
   const segments = useSegments();
   const router = useRouter();
   const navigationState = useRootNavigationState();
+
+  useEffect(() => {
+    if (Platform.OS === 'web' && typeof document !== 'undefined') {
+      document.body.style.backgroundColor = colors.background;
+    }
+  }, [colors.background]);
 
   useEffect(() => {
     initialize();
@@ -61,49 +112,52 @@ export default function RootLayout() {
   }, [isAuthenticated, isLoading, isPasswordRecovery, segments, navigationState?.key]);
 
   return (
-    <View style={{ flex: 1, backgroundColor: COLORS.background }}>
-      <StatusBar style="dark" />
-      <Stack screenOptions={{ headerShown: false }}>
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
+      <StatusBar style={isDark ? 'light' : 'dark'} />
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          contentStyle: { backgroundColor: colors.background },
+        }}
+      >
         <Stack.Screen name="(auth)" options={{ headerShown: false }} />
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen
           name="goals/create"
-          options={{
-            headerShown: true,
-            title: 'Tambah Target Baru',
-            headerTintColor: COLORS.textPrimary,
-            headerStyle: { backgroundColor: '#FFFFFF' },
-          }}
+          options={createGoalScreenOptions('Tambah Target Baru', colors)}
         />
         <Stack.Screen
           name="goals/edit"
-          options={{
-            headerShown: true,
-            title: 'Edit Target',
-            headerTintColor: COLORS.textPrimary,
-            headerStyle: { backgroundColor: '#FFFFFF' },
-          }}
+          options={createGoalScreenOptions('Edit Target', colors, (route) =>
+            route?.params?.id ? `/goals/${route.params.id}` : '/(tabs)'
+          )}
         />
         <Stack.Screen
           name="goals/[id]"
-          options={{
-            headerShown: true,
-            title: 'Target Detail',
-            headerTintColor: COLORS.textPrimary,
-            headerStyle: { backgroundColor: '#FFFFFF' },
-          }}
+          options={createGoalScreenOptions('Target Detail', colors)}
         />
       </Stack>
       {isLoading && (
         <View
           style={[
             StyleSheet.absoluteFill,
-            { justifyContent: 'center', alignItems: 'center', backgroundColor: COLORS.background },
+            { justifyContent: 'center', alignItems: 'center', backgroundColor: colors.background },
           ]}
         >
-          <ActivityIndicator size="large" color={COLORS.primary} />
+          <ActivityIndicator size="large" color={colors.primary} />
         </View>
       )}
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  headerBackBtn: {
+    paddingHorizontal: 8,
+    paddingVertical: 6,
+    marginLeft: Platform.OS === 'web' ? 6 : -4,
+    marginRight: Platform.OS === 'ios' ? 4 : 12,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+});

@@ -1,6 +1,6 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
-import { COLORS } from '../constants/theme';
+import { ThemeColors, useAppTheme } from '../constants/theme';
 
 interface ProgressBarProps {
   percentage: number;
@@ -15,20 +15,27 @@ export const ProgressBar: React.FC<ProgressBarProps> = ({
   height = 8,
   showLabel = false,
   fillColor = '#F59E0B',
-  trackColor = '#E2E8F0',
+  trackColor,
 }) => {
+  const { colors } = useAppTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const clamped = Math.min(100, Math.max(0, percentage));
   const visualWidth = clamped > 0 ? Math.max(clamped, 3) : 0;
 
   return (
     <View style={styles.container}>
-      <View style={[styles.track, { height, backgroundColor: trackColor }]}>
+      <View
+        style={[
+          styles.track,
+          { height, backgroundColor: trackColor ?? colors.progressTrack },
+        ]}
+      >
         <View
           style={[
             styles.fill,
             {
               width: `${visualWidth}%`,
-              backgroundColor: clamped >= 100 ? COLORS.primaryLight : fillColor,
+              backgroundColor: clamped >= 100 ? colors.primaryLight : fillColor,
             },
           ]}
         />
@@ -40,26 +47,27 @@ export const ProgressBar: React.FC<ProgressBarProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
-  container: {
-    width: '100%',
-  },
-  track: {
-    width: '100%',
-    backgroundColor: '#E2E8F0',
-    borderRadius: 999,
-    overflow: 'hidden',
-  },
-  fill: {
-    height: '100%',
-    borderRadius: 999,
-  },
-  label: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: COLORS.textSecondary,
-    marginTop: 4,
-    textAlign: 'right',
-  },
-});
+const createStyles = (COLORS: ThemeColors) =>
+  StyleSheet.create({
+    container: {
+      width: '100%',
+    },
+    track: {
+      width: '100%',
+      backgroundColor: COLORS.progressTrack,
+      borderRadius: 999,
+      overflow: 'hidden',
+    },
+    fill: {
+      height: '100%',
+      borderRadius: 999,
+    },
+    label: {
+      fontSize: 12,
+      fontWeight: '600',
+      color: COLORS.textSecondary,
+      marginTop: 4,
+      textAlign: 'right',
+    },
+  });
 
