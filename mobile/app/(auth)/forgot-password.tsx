@@ -22,6 +22,7 @@ import {
   CheckCircle2,
   AlertCircle,
   ArrowLeft,
+  ArrowRight,
   RefreshCw,
 } from 'lucide-react-native';
 import { ThemeColors, useAppTheme } from '../../src/constants/theme';
@@ -472,7 +473,10 @@ export default function ForgotPasswordScreen() {
                 onPress={() => router.replace('/(auth)/login')}
                 activeOpacity={0.85}
               >
-                <Text style={styles.primaryBtnText}>Masuk ke Akun →</Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                  <Text style={styles.primaryBtnText}>Masuk ke Akun</Text>
+                  <ArrowRight size={17} color="#FFFFFF" />
+                </View>
               </TouchableOpacity>
             </View>
           )}

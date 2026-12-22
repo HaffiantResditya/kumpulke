@@ -13,7 +13,7 @@ import {
   Image,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Target, Lock, Mail, Eye, EyeOff } from 'lucide-react-native';
+import { Lock, Mail, Eye, EyeOff, ArrowRight } from 'lucide-react-native';
 import { ThemeColors, useAppTheme } from '../../src/constants/theme';
 import { authService } from '../../src/services/authService';
 import { useAuthStore } from '../../src/store/useAuthStore';
@@ -150,7 +150,10 @@ export default function LoginScreen() {
             {isLoading ? (
               <ActivityIndicator color="#FFFFFF" />
             ) : (
-              <Text style={styles.loginBtnText}>Masuk ke Akun →</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <Text style={styles.loginBtnText}>Masuk ke Akun</Text>
+                <ArrowRight size={17} color="#FFFFFF" />
+              </View>
             )}
           </TouchableOpacity>
 
