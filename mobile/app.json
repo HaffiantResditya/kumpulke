@@ -10,17 +10,15 @@
     "newArchEnabled": true,
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "id.kumpulke.app"
+      "bundleIdentifier": "com.ti23a2.Kumpulke"
     },
     "android": {
       "adaptiveIcon": {
         "backgroundColor": "#0DA775",
         "foregroundImage": "./assets/images/android-icon-foreground.png"
       },
-      "package": "id.kumpulke.app",
+      "package": "com.ti23a2.Kumpulke",
       "permissions": [
-        "android.permission.READ_EXTERNAL_STORAGE",
-        "android.permission.WRITE_EXTERNAL_STORAGE",
         "android.permission.READ_MEDIA_IMAGES",
         "android.permission.CAMERA",
         "android.permission.POST_NOTIFICATIONS"
