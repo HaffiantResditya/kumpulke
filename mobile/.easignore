@@ -1,0 +1,13 @@
+node_modules/
+.expo/
+.git/
+.maestro/
+.env
+.env.local
+dist/
+web-build/
+*.apk
+*.aab
+*.log
+*.mp4
+
