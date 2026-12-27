@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef, useEffect } from 'react';
 import {
   View,
   Text,
@@ -8,6 +8,7 @@ import {
   ActivityIndicator,
   Alert,
   KeyboardAvoidingView,
+  Keyboard,
   Platform,
   ScrollView,
   Image,
@@ -35,6 +36,28 @@ export default function RegisterScreen() {
   const [agreeTerms, setAgreeTerms] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [keyboardOpen, setKeyboardOpen] = useState(false);
+
+  const scrollViewRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const formCardYRef = useRef<number>(0);
+  const fieldYRef = useRef<Record<string, number>>({});
+
+  useEffect(() => {
+    const showSub = Keyboard.addListener('keyboardDidShow', () => setKeyboardOpen(true));
+    const hideSub = Keyboard.addListener('keyboardDidHide', () => setKeyboardOpen(false));
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, []);
+
+  const scrollToField = (fieldKey: string) => {
+    setTimeout(() => {
+      const fieldY = fieldYRef.current[fieldKey] ?? 0;
+      const targetY = Math.max(0, formCardYRef.current + fieldY - 72);
+      scrollViewRef.current?.scrollTo({ y: targetY, animated: true });
+    }, 120);
+  };
 
   const MIN_PASSWORD_LENGTH = 8;
   const hasPasswordInput = password.length > 0;
@@ -119,10 +142,19 @@ export default function RegisterScreen() {
 
   return (
     <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      behavior="padding"
+      keyboardVerticalOffset={Platform.OS === 'ios' ? 24 : 0}
       style={styles.container}
     >
-      <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        ref={scrollViewRef}
+        contentContainerStyle={[
+          styles.scrollContent,
+          keyboardOpen && styles.scrollContentKeyboard,
+        ]}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
         {/* Brand Header */}
         <View style={styles.brandHeader}>
           <Image
@@ -135,7 +167,12 @@ export default function RegisterScreen() {
         </View>
 
         {/* Form Card */}
-        <View style={styles.formCard}>
+        <View
+          style={styles.formCard}
+          onLayout={(e) => {
+            formCardYRef.current = e.nativeEvent.layout.y;
+          }}
+        >
           <Text style={styles.formTitle}>Daftar Akun Baru</Text>
           <Text style={styles.formSubtitle}>Catat target tabungan, kelola impian, dan capai tujuan finansialmu</Text>
 
@@ -145,7 +182,14 @@ export default function RegisterScreen() {
             </View>
           ) : null}
 
-          <Text style={styles.fieldLabel}>Nama Lengkap</Text>
+          <Text
+            style={styles.fieldLabel}
+            onLayout={(e) => {
+              fieldYRef.current.name = e.nativeEvent.layout.y;
+            }}
+          >
+            Nama Lengkap
+          </Text>
           <View style={styles.inputWrapper}>
             <User size={18} color={colors.textSecondary} style={styles.inputIcon} />
             <TextInput
@@ -155,10 +199,18 @@ export default function RegisterScreen() {
               placeholderTextColor={colors.textMuted}
               value={name}
               onChangeText={setName}
+              onFocus={() => scrollToField('name')}
             />
           </View>
 
-          <Text style={styles.fieldLabel}>Email</Text>
+          <Text
+            style={styles.fieldLabel}
+            onLayout={(e) => {
+              fieldYRef.current.email = e.nativeEvent.layout.y;
+            }}
+          >
+            Email
+          </Text>
           <View style={styles.inputWrapper}>
             <Mail size={18} color={colors.textSecondary} style={styles.inputIcon} />
             <TextInput
@@ -170,10 +222,18 @@ export default function RegisterScreen() {
               autoCapitalize="none"
               value={email}
               onChangeText={setEmail}
+              onFocus={() => scrollToField('email')}
             />
           </View>
 
-          <Text style={styles.fieldLabel}>Nomor WhatsApp / HP</Text>
+          <Text
+            style={styles.fieldLabel}
+            onLayout={(e) => {
+              fieldYRef.current.phone = e.nativeEvent.layout.y;
+            }}
+          >
+            Nomor WhatsApp / HP
+          </Text>
           <View style={styles.inputWrapper}>
             <Phone size={18} color={colors.textSecondary} style={styles.inputIcon} />
             <TextInput
@@ -184,10 +244,18 @@ export default function RegisterScreen() {
               keyboardType="phone-pad"
               value={phoneNumber}
               onChangeText={setPhoneNumber}
+              onFocus={() => scrollToField('phone')}
             />
           </View>
 
-          <Text style={styles.fieldLabel}>Kata Sandi (Min {MIN_PASSWORD_LENGTH} Karakter)</Text>
+          <Text
+            style={styles.fieldLabel}
+            onLayout={(e) => {
+              fieldYRef.current.password = e.nativeEvent.layout.y;
+            }}
+          >
+            Kata Sandi (Min {MIN_PASSWORD_LENGTH} Karakter)
+          </Text>
           <View
             style={[
               styles.inputWrapper,
@@ -215,6 +283,7 @@ export default function RegisterScreen() {
               secureTextEntry={!showPassword}
               value={password}
               onChangeText={setPassword}
+              onFocus={() => scrollToField('password')}
             />
             <TouchableOpacity onPress={() => setShowPassword(!showPassword)}>
               {showPassword ? (
@@ -234,7 +303,14 @@ export default function RegisterScreen() {
             </View>
           )}
 
-          <Text style={styles.fieldLabel}>Konfirmasi Kata Sandi</Text>
+          <Text
+            style={styles.fieldLabel}
+            onLayout={(e) => {
+              fieldYRef.current.confirmPassword = e.nativeEvent.layout.y;
+            }}
+          >
+            Konfirmasi Kata Sandi
+          </Text>
           <View
             style={[
               styles.inputWrapper,
@@ -268,6 +344,7 @@ export default function RegisterScreen() {
               secureTextEntry={!showConfirmPassword}
               value={confirmPassword}
               onChangeText={setConfirmPassword}
+              onFocus={() => scrollToField('confirmPassword')}
             />
             <TouchableOpacity onPress={() => setShowConfirmPassword(!showConfirmPassword)}>
               {showConfirmPassword ? (
@@ -353,6 +430,11 @@ const createStyles = (COLORS: ThemeColors) =>
       flexGrow: 1,
       justifyContent: 'center',
       padding: 24,
+      paddingBottom: 40,
+    },
+    scrollContentKeyboard: {
+      justifyContent: 'flex-start',
+      paddingBottom: 96,
     },
     brandHeader: {
       alignItems: 'center',

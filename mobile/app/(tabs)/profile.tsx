@@ -10,6 +10,7 @@ import {
   Switch,
   Alert,
   ActivityIndicator,
+  KeyboardAvoidingView,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import {
@@ -585,7 +586,7 @@ export default function ProfileScreen() {
 
       {/* Modal Edit Profil */}
       <Modal visible={showEditModal} transparent animationType="slide">
-        <View style={styles.modalOverlay}>
+        <KeyboardAvoidingView behavior="padding" style={styles.modalOverlay}>
           <View style={styles.editModalBox}>
             <View style={styles.modalHeaderRow}>
               <Text style={styles.modalTitle}>Edit Informasi Profil</Text>
@@ -635,7 +636,7 @@ export default function ProfileScreen() {
               </TouchableOpacity>
             </View>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
 
       {/* Modal FAQ / Bantuan */}

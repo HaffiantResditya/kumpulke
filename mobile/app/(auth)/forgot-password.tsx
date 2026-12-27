@@ -187,10 +187,15 @@ export default function ForgotPasswordScreen() {
 
   return (
     <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      behavior="padding"
+      keyboardVerticalOffset={Platform.OS === 'ios' ? 24 : 0}
       style={styles.container}
     >
-      <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
         {/* Tombol Kembali */}
         {step !== 'success' && (
           <TouchableOpacity
@@ -496,6 +501,7 @@ const createStyles = (COLORS: ThemeColors) =>
       flexGrow: 1,
       justifyContent: 'center',
       padding: 24,
+      paddingBottom: 48,
     },
     backRow: {
       flexDirection: 'row',

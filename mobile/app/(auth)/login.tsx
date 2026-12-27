@@ -58,10 +58,15 @@ export default function LoginScreen() {
 
   return (
     <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      behavior="padding"
+      keyboardVerticalOffset={Platform.OS === 'ios' ? 24 : 0}
       style={styles.container}
     >
-      <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
         {/* Brand Header */}
         <View style={styles.brandHeader}>
           <Image
@@ -179,6 +184,7 @@ const createStyles = (COLORS: ThemeColors) =>
       flexGrow: 1,
       justifyContent: 'center',
       padding: 24,
+      paddingBottom: 48,
     },
     brandHeader: {
       alignItems: 'center',

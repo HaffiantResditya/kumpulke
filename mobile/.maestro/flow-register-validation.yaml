@@ -11,9 +11,11 @@ appId: com.ti23a2.Kumpulke
 - tapOn:
     id: "input-name"
 - inputText: "Testing Aplikasi"
+- hideKeyboard
 - tapOn:
     id: "input-email"
 - inputText: "testing1@gmail.com"
+- hideKeyboard
 - tapOn:
     id: "input-phone"
 - inputText: "08123456789"

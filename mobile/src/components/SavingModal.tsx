@@ -8,6 +8,7 @@ import {
   StyleSheet,
   ActivityIndicator,
   Alert,
+  KeyboardAvoidingView,
 } from 'react-native';
 import { X } from 'lucide-react-native';
 import { ThemeColors, useAppTheme } from '../constants/theme';
@@ -77,7 +78,7 @@ export const SavingModal: React.FC<SavingModalProps> = ({
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <View style={styles.overlay}>
+      <KeyboardAvoidingView behavior="padding" style={styles.overlay}>
         <View style={styles.sheetContainer}>
           <View style={styles.header}>
             <View>
@@ -138,7 +139,7 @@ export const SavingModal: React.FC<SavingModalProps> = ({
             )}
           </TouchableOpacity>
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 };
