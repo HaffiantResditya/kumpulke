@@ -1,0 +1,38 @@
+appId: com.ti23a2.Kumpulke
+---
+# Flow 5: Pengujian Tab Riwayat (Pencarian Data Ada & Pencarian Tidak Ada)
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "tab-history"
+    timeout: 10000
+- tapOn:
+    id: "tab-history"
+- assertVisible: "Riwayat Tabungan"
+
+# 1. Pencarian yang ADA (menggunakan catatan transaksi dari flow setor)
+- tapOn:
+    id: "input-history-search"
+- inputText: "Bonus"
+- hideKeyboard
+- extendedWaitUntil:
+    visible: "Bonus kerja lembur"
+    timeout: 5000
+
+# 2. Pencarian yang TIDAK ADA (verifikasi empty state)
+- tapOn:
+    id: "input-history-search"
+- eraseText: 10
+- inputText: "Jajan"
+- hideKeyboard
+- extendedWaitUntil:
+    visible: "Belum ada riwayat transaksi ditemukan."
+    timeout: 5000
+
+# 3. Bersihkan pencarian agar daftar transaksi tampil normal kembali
+- tapOn:
+    id: "input-history-search"
+- eraseText: 25
+- hideKeyboard
+- assertVisible: "Aktivitas Transaksi"
+

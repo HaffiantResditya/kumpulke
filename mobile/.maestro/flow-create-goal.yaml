@@ -1,6 +1,6 @@
 appId: com.ti23a2.Kumpulke
 ---
-# Flow 2: Pembuatan Target Tabungan Baru
+# Flow 2: Pembuatan Target Tabungan Baru (termasuk Pilih Tanggal Target)
 - launchApp
 - extendedWaitUntil:
     visible:
@@ -15,6 +15,19 @@ appId: com.ti23a2.Kumpulke
 - hideKeyboard
 - tapOn:
     id: "chip-category-gadget"
+
+# Pilih Tanggal Target Pencapaian (+3 Bln dari hari ini)
+- scrollUntilVisible:
+    element:
+      id: "btn-pick-target-date"
+    direction: DOWN
+- tapOn:
+    id: "btn-pick-target-date"
+- extendedWaitUntil:
+    visible: "Pilih Tanggal Target"
+    timeout: 5000
+- tapOn: "+3 Bln"
+
 - scrollUntilVisible:
     element:
       id: "btn-save-goal"

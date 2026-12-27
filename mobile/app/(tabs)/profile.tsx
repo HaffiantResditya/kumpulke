@@ -267,6 +267,7 @@ export default function ProfileScreen() {
           ) : null}
 
           <TouchableOpacity
+            testID="btn-edit-profile"
             style={styles.editProfileBtn}
             onPress={handleOpenEdit}
             activeOpacity={0.8}
@@ -444,6 +445,7 @@ export default function ProfileScreen() {
               </View>
             </View>
             <Switch
+              testID="switch-hide-balance"
               value={hideBalance}
               onValueChange={setHideBalance}
               trackColor={{ false: colors.cardBorder, true: colors.primaryTint }}
@@ -533,6 +535,7 @@ export default function ProfileScreen() {
           <Text style={styles.sectionHeaderTitle}>Bantuan & Keamanan</Text>
 
           <TouchableOpacity
+            testID="btn-open-faq"
             style={styles.menuRow}
             onPress={() => setShowFaqModal(true)}
             activeOpacity={0.7}
@@ -597,6 +600,7 @@ export default function ProfileScreen() {
 
             <Text style={styles.inputLabel}>Nama Lengkap</Text>
             <TextInput
+              testID="input-edit-name"
               style={styles.textInput}
               value={editName}
               onChangeText={setEditName}
@@ -606,6 +610,7 @@ export default function ProfileScreen() {
 
             <Text style={styles.inputLabel}>Nomor WhatsApp / HP</Text>
             <TextInput
+              testID="input-edit-phone"
               style={styles.textInput}
               value={editPhone}
               onChangeText={setEditPhone}
@@ -624,6 +629,7 @@ export default function ProfileScreen() {
               </TouchableOpacity>
 
               <TouchableOpacity
+                testID="btn-save-profile"
                 style={styles.modalSaveBtn}
                 onPress={handleSaveProfile}
                 disabled={isUpdating}
@@ -677,6 +683,7 @@ export default function ProfileScreen() {
             </ScrollView>
 
             <TouchableOpacity
+              testID="btn-close-faq"
               style={styles.faqCloseBtn}
               onPress={() => setShowFaqModal(false)}
             >

@@ -1,0 +1,144 @@
+appId: com.ti23a2.Kumpulke
+---
+# Flow 7: Pengujian Lengkap Tab Profil (Edit Profil, Dark Mode, Sembunyikan Saldo, Pengingat 07:00, Tes Notifikasi, FAQ & Logout)
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "tab-profile"
+    timeout: 10000
+- tapOn:
+    id: "tab-profile"
+- assertVisible: "Profil & Pengaturan"
+
+# 1. Edit Informasi Profil (ubah nama -> verifikasi berubah -> kembalikan ke semula)
+- tapOn:
+    id: "btn-edit-profile"
+- assertVisible: "Edit Informasi Profil"
+- tapOn:
+    id: "input-edit-name"
+- eraseText: 30
+- inputText: "Testing Aplikasi Edit"
+- hideKeyboard
+- tapOn:
+    id: "btn-save-profile"
+- runFlow:
+    when:
+      visible: "OK"
+    commands:
+      - tapOn: "OK"
+- extendedWaitUntil:
+    visible: "Testing Aplikasi Edit"
+    timeout: 10000
+
+# Kembalikan nama ke "Testing Aplikasi" agar tetap konsisten
+- tapOn:
+    id: "btn-edit-profile"
+- tapOn:
+    id: "input-edit-name"
+- eraseText: 30
+- inputText: "Testing Aplikasi"
+- hideKeyboard
+- tapOn:
+    id: "btn-save-profile"
+- runFlow:
+    when:
+      visible: "OK"
+    commands:
+      - tapOn: "OK"
+- extendedWaitUntil:
+    visible: "Testing Aplikasi"
+    timeout: 10000
+
+# 2. Toggle ON / OFF Mode Gelap (Dark Mode)
+- scrollUntilVisible:
+    element:
+      id: "switch-dark-mode"
+    direction: DOWN
+- tapOn:
+    id: "switch-dark-mode"
+- tapOn:
+    id: "switch-dark-mode"
+
+# 3. Toggle ON / OFF Sembunyikan Saldo Tabungan
+- scrollUntilVisible:
+    element:
+      id: "switch-hide-balance"
+    direction: DOWN
+- tapOn:
+    id: "switch-hide-balance"
+- tapOn:
+    id: "switch-hide-balance"
+
+# 4. Pengingat Menabung Rutin -> Ubah Jam ke 07:00 -> Tes Notifikasi
+- scrollUntilVisible:
+    element:
+      id: "switch-reminder"
+    direction: DOWN
+- runFlow:
+    when:
+      notVisible:
+        id: "btn-change-reminder-time"
+    commands:
+      - tapOn:
+          id: "switch-reminder"
+      - runFlow:
+          when:
+            visible: "OK"
+          commands:
+            - tapOn: "OK"
+
+- scrollUntilVisible:
+    element:
+      id: "btn-change-reminder-time"
+    direction: DOWN
+- tapOn:
+    id: "btn-change-reminder-time"
+- assertVisible: "Atur Jam Pengingat"
+- tapOn: "07:00"
+- tapOn:
+    id: "btn-save-reminder-time"
+- runFlow:
+    when:
+      visible: "OK"
+    commands:
+      - tapOn: "OK"
+- assertVisible: "07:00"
+
+# Tes Notifikasi
+- scrollUntilVisible:
+    element:
+      id: "btn-test-notification"
+    direction: DOWN
+- tapOn:
+    id: "btn-test-notification"
+- runFlow:
+    when:
+      visible: "OK"
+    commands:
+      - tapOn: "OK"
+
+# 5. Pusat Bantuan & FAQ -> Mengerti
+- scrollUntilVisible:
+    element:
+      id: "btn-open-faq"
+    direction: DOWN
+- tapOn:
+    id: "btn-open-faq"
+- assertVisible: "Pusat Bantuan Kumpulke"
+- tapOn:
+    id: "btn-close-faq"
+
+# 6. Keluar dari Akun (Logout)
+- scrollUntilVisible:
+    element:
+      id: "btn-logout"
+    direction: DOWN
+- tapOn:
+    id: "btn-logout"
+- assertVisible: "Keluar dari Akun?"
+- tapOn:
+    id: "btn-logout-confirm"
+- extendedWaitUntil:
+    visible: "Masuk ke Akun Anda"
+    timeout: 10000
+

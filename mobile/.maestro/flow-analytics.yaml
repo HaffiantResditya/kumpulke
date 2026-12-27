@@ -1,0 +1,58 @@
+appId: com.ti23a2.Kumpulke
+---
+# Flow 6: Pengujian Tab Analisis (Filter Periode, Diagram Batang, Kategori & Ringkasan Keuangan)
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "tab-analytics"
+    timeout: 10000
+- tapOn:
+    id: "tab-analytics"
+- assertVisible: "Analisis Finansial"
+
+# 1. Uji semua filter periode: 1 Bulan -> 3 Bulan -> 6 Bulan -> Semua
+- tapOn: "1 Bulan"
+- tapOn: "3 Bulan"
+- tapOn: "6 Bulan"
+- tapOn: "Semua"
+
+# 2. Scroll ke Diagram Batang Tren Setoran Tabungan & tekan batang bulan
+- scrollUntilVisible:
+    element: "Tren Setoran Tabungan"
+    direction: DOWN
+- scrollUntilVisible:
+    element:
+      id: "bar-month-5"
+    direction: DOWN
+- tapOn:
+    id: "bar-month-5"
+- tapOn:
+    id: "bar-month-4"
+
+# 3. Scroll ke Distribusi & Progres Kategori -> tekan Porsi Tabungan & Progres Target
+- scrollUntilVisible:
+    element: "Distribusi & Progres Kategori"
+    direction: DOWN
+- scrollUntilVisible:
+    element:
+      id: "btn-category-allocation"
+    direction: DOWN
+- tapOn:
+    id: "btn-category-allocation"
+- assertVisible: "Porsi alokasi dana dari total tabungan"
+- tapOn:
+    id: "btn-category-progress"
+- assertVisible: "Persentase capaian terhadap target nominal"
+
+# 4. Scroll ke bawah menuju kartu Ringkasan Keuangan
+- scrollUntilVisible:
+    element:
+      id: "card-financial-recap"
+    direction: DOWN
+- assertVisible: "Ringkasan Keuangan"
+- scrollUntilVisible:
+    element: "Total Dana Terkumpul"
+    direction: DOWN
+- assertVisible: "Selisih Arus Tabungan (Semua)"
+- assertVisible: "Total Dana Terkumpul"
+

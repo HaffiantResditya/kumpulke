@@ -97,6 +97,7 @@ export const DatePickerField: React.FC<DatePickerFieldProps> = ({
       {label ? <Text style={styles.fieldLabel}>{label}</Text> : null}
 
       <TouchableOpacity
+        testID="btn-pick-target-date"
         style={styles.fieldWrapper}
         onPress={() => setModalVisible(true)}
         activeOpacity={0.7}

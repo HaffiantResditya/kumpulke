@@ -56,3 +56,21 @@ appId: com.ti23a2.Kumpulke
 - hideKeyboard
 - assertVisible: "Kata sandi cocok"
 
+# Uji notifikasi Modal Alert "Akun Sudah Terdaftar" saat mendaftar email yang sudah ada
+- scrollUntilVisible:
+    element:
+      id: "btn-register"
+    direction: DOWN
+- tapOn:
+    id: "btn-register"
+- extendedWaitUntil:
+    visible:
+      id: "modal-account-exists"
+    timeout: 12000
+- assertVisible: "Akun Sudah Terdaftar"
+- tapOn:
+    id: "btn-modal-go-login"
+- extendedWaitUntil:
+    visible: "Masuk ke Akun Anda"
+    timeout: 10000
+

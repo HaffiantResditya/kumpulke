@@ -20,9 +20,19 @@ import { goalService } from '../../src/services/goalService';
 import { storageService, resolveImageExtension } from '../../src/services/storageService';
 import { useGoalStore } from '../../src/store/useGoalStore';
 import { formatRupiah, cleanCurrencyInput } from '../../src/utils/formatRupiah';
+import { calculateSavingEstimate } from '../../src/utils/savingEstimator';
 import { ImagePickerField } from '../../src/components/ImagePickerField';
 import { DatePickerField } from '../../src/components/DatePickerField';
 import { safeGoBack } from '../../src/utils/navigation';
+
+function getDefaultTargetDate(): string {
+  const date = new Date();
+  date.setMonth(date.getMonth() + 3);
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
 
 export default function CreateGoalScreen() {
   const router = useRouter();
@@ -31,7 +41,7 @@ export default function CreateGoalScreen() {
   const [title, setTitle] = useState('');
   const [nominalStr, setNominalStr] = useState('20000000');
   const [category, setCategory] = useState<GoalCategory>('Gadget');
-  const [targetDate, setTargetDate] = useState('2026-11-23');
+  const [targetDate, setTargetDate] = useState(getDefaultTargetDate);
   const [selectedImageUri, setSelectedImageUri] = useState<string | null>(null);
   const [selectedImageBase64, setSelectedImageBase64] = useState<string | null>(null);
   const [selectedImageExt, setSelectedImageExt] = useState<string>('jpg');
@@ -41,6 +51,10 @@ export default function CreateGoalScreen() {
   const styles = useMemo(() => createStyles(colors), [colors]);
 
   const parsedAmount = cleanCurrencyInput(nominalStr);
+  const savingEstimate = useMemo(
+    () => calculateSavingEstimate(parsedAmount, 0, targetDate || null, 'active'),
+    [parsedAmount, targetDate]
+  );
 
   const handleSave = async () => {
     setErrorMessage(null);
@@ -189,7 +203,11 @@ export default function CreateGoalScreen() {
           <View style={{ flex: 1 }}>
             <Text style={styles.recTitle}>Rekomendasi Tabungan Rutin</Text>
             <Text style={styles.recSubtitle}>
-              Dengan menyisihkan sekitar {formatRupiah(Math.ceil(parsedAmount / 10))}/bulan, target ini akan tercapai tepat waktu!
+              {!targetDate
+                ? 'Target fleksibel tanpa tenggat. Anda bisa menabung secara bertahap sesuai kemampuan!'
+                : savingEstimate.monthlyRecommendation && savingEstimate.dailyRecommendation
+                ? `Dengan menyisihkan sekitar ${formatRupiah(savingEstimate.monthlyRecommendation)}/bulan (${formatRupiah(savingEstimate.dailyRecommendation)}/hari), target ini akan tercapai tepat waktu!`
+                : `Dengan menyisihkan sekitar ${formatRupiah(Math.ceil(parsedAmount / 10))}/bulan, target ini akan tercapai secara bertahap!`}
             </Text>
           </View>
         </View>

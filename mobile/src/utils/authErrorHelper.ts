@@ -1,3 +1,14 @@
+export function isEmailAlreadyRegisteredError(rawMessage?: string): boolean {
+  const lower = (rawMessage || '').toLowerCase();
+  return (
+    lower.includes('user already registered') ||
+    lower.includes('already been registered') ||
+    lower.includes('already exists') ||
+    lower.includes('email_exists') ||
+    lower.includes('duplicate key')
+  );
+}
+
 /**
  * Menerjemahkan pesan error mentah dari Supabase Auth ke bahasa Indonesia yang ramah pengguna.
  */
@@ -16,12 +27,8 @@ export function formatAuthError(rawMessage?: string, context: 'login' | 'registe
     return 'Akun Anda belum terverifikasi. Silakan periksa kotak masuk email Anda.';
   }
 
-  if (
-    lower.includes('user already registered') ||
-    lower.includes('already been registered') ||
-    lower.includes('already exists')
-  ) {
-    return 'Email ini sudah terdaftar. Silakan masuk atau gunakan menu Lupa Kata Sandi.';
+  if (isEmailAlreadyRegisteredError(rawMessage)) {
+    return 'Akun dengan email ini sudah terdaftar. Silakan masuk ke akun Anda atau gunakan menu Lupa Kata Sandi.';
   }
 
   if (lower.includes('unable to validate email') || lower.includes('invalid email')) {

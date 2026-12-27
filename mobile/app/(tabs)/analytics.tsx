@@ -369,6 +369,7 @@ export default function AnalyticsScreen() {
               return (
                 <TouchableOpacity
                   key={`${item.month}-${item.year}`}
+                  testID={`bar-month-${index}`}
                   style={styles.barColumn}
                   onPress={() => setSelectedMonthIndex(isSelected ? null : index)}
                   activeOpacity={0.7}
@@ -416,6 +417,7 @@ export default function AnalyticsScreen() {
           {/* Toggle View Mode Pills */}
           <View style={styles.categoryToggleRow}>
             <TouchableOpacity
+              testID="btn-category-progress"
               style={[
                 styles.categoryToggleBtn,
                 categoryViewMode === 'progress' && [styles.categoryToggleBtnActive, shadows.card],
@@ -433,6 +435,7 @@ export default function AnalyticsScreen() {
               </Text>
             </TouchableOpacity>
             <TouchableOpacity
+              testID="btn-category-allocation"
               style={[
                 styles.categoryToggleBtn,
                 categoryViewMode === 'allocation' && [styles.categoryToggleBtnActive, shadows.card],

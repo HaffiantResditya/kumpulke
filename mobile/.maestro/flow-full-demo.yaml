@@ -31,6 +31,11 @@ appId: com.ti23a2.Kumpulke
 - tapOn:
     id: "tab-analytics"
 - assertVisible: "Analisis Finansial"
+- scrollUntilVisible:
+    element:
+      id: "card-financial-recap"
+    direction: DOWN
+- assertVisible: "Ringkasan Keuangan"
 - tapOn:
     id: "tab-profile"
 - assertVisible: "Profil & Pengaturan"

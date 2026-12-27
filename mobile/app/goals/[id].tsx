@@ -424,7 +424,7 @@ export default function GoalDetailScreen() {
                     </Text>
                   </View>
                   <Text style={[styles.logAmount, isDeposit ? styles.depositColor : styles.withdrawColor]}>
-                    {isDeposit ? '+' : '-'} {formatRupiah(log.amount)}
+                    {isDeposit ? '+' : '-'} {hideBalance ? 'Rp ••••••' : formatRupiah(log.amount)}
                   </Text>
                 </View>
               );
@@ -465,7 +465,13 @@ export default function GoalDetailScreen() {
         )}
 
         {goal.status === 'active' && (
-          <TouchableOpacity style={styles.cancelGoalBtn} onPress={handleCancelGoal}>
+          <TouchableOpacity
+            testID="btn-cancel-goal"
+            style={styles.cancelGoalBtn}
+            onPress={handleCancelGoal}
+            activeOpacity={0.8}
+          >
+            <AlertTriangle size={16} color={colors.warningText} style={{ marginRight: 8 }} />
             <Text style={styles.cancelGoalText}>Batalkan Target Ini</Text>
           </TouchableOpacity>
         )}
@@ -830,14 +836,20 @@ const createStyles = (COLORS: ThemeColors) =>
       fontWeight: '700',
     },
     cancelGoalBtn: {
-      paddingVertical: 14,
+      flexDirection: 'row',
       alignItems: 'center',
-      marginTop: 8,
+      justifyContent: 'center',
+      backgroundColor: COLORS.warningBg,
+      borderWidth: 1,
+      borderColor: COLORS.warning,
+      borderRadius: 14,
+      paddingVertical: 13,
+      marginTop: 10,
     },
     cancelGoalText: {
-      color: COLORS.textMuted,
+      color: COLORS.warningText,
       fontSize: 13,
-      fontWeight: '600',
+      fontWeight: '700',
     },
     restoreGoalBtn: {
       flexDirection: 'row',

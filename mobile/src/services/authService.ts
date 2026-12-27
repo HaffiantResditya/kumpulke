@@ -16,6 +16,12 @@ export const authService = {
     });
 
     if (error) throw error;
+
+    // Supabase mengembalikan user.identities = [] (kosong) tanpa error jika email sudah terdaftar
+    if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+      throw new Error('User already registered');
+    }
+
     return data;
   },
 

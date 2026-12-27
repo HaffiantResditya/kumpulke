@@ -3,6 +3,8 @@ flows:
   - flow-auth.yaml
   - flow-create-goal.yaml
   - flow-saving-transaction.yaml
-  - flow-reminder-settings.yaml
+  - flow-withdraw-transaction.yaml
+  - flow-history.yaml
+  - flow-analytics.yaml
+  - flow-profile.yaml
   - flow-full-demo.yaml
-

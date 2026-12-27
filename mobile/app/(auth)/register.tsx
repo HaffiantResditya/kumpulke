@@ -7,6 +7,7 @@ import {
   StyleSheet,
   ActivityIndicator,
   Alert,
+  Modal,
   KeyboardAvoidingView,
   Keyboard,
   Platform,
@@ -18,7 +19,7 @@ import { User, Mail, Phone, Lock, Eye, EyeOff, CheckCircle2, AlertCircle, ArrowR
 import { ThemeColors, useAppTheme } from '../../src/constants/theme';
 import { authService } from '../../src/services/authService';
 import { useAuthStore } from '../../src/store/useAuthStore';
-import { formatAuthError } from '../../src/utils/authErrorHelper';
+import { formatAuthError, isEmailAlreadyRegisteredError } from '../../src/utils/authErrorHelper';
 
 export default function RegisterScreen() {
   const router = useRouter();
@@ -36,6 +37,8 @@ export default function RegisterScreen() {
   const [agreeTerms, setAgreeTerms] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [isAlreadyRegistered, setIsAlreadyRegistered] = useState(false);
+  const [showAlreadyRegisteredModal, setShowAlreadyRegisteredModal] = useState(false);
   const [keyboardOpen, setKeyboardOpen] = useState(false);
 
   const scrollViewRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
@@ -67,6 +70,7 @@ export default function RegisterScreen() {
 
   const handleRegister = async () => {
     setErrorMessage(null);
+    setIsAlreadyRegistered(false);
     if (!name.trim() || !email.trim() || !password) {
       const msg = 'Nama, email, dan kata sandi wajib diisi.';
       setErrorMessage(msg);
@@ -132,9 +136,16 @@ export default function RegisterScreen() {
         ]);
       }
     } catch (err: any) {
+      const alreadyExists = isEmailAlreadyRegisteredError(err?.message);
       const msg = formatAuthError(err?.message, 'register');
+      setIsAlreadyRegistered(alreadyExists);
       setErrorMessage(msg);
-      if (Platform.OS !== 'web') Alert.alert('Pendaftaran Gagal', msg);
+      scrollViewRef.current?.scrollTo({ y: 0, animated: true });
+      if (alreadyExists) {
+        setShowAlreadyRegisteredModal(true);
+      } else if (Platform.OS !== 'web') {
+        Alert.alert('Pendaftaran Gagal', msg);
+      }
     } finally {
       setIsLoading(false);
     }
@@ -177,8 +188,52 @@ export default function RegisterScreen() {
           <Text style={styles.formSubtitle}>Catat target tabungan, kelola impian, dan capai tujuan finansialmu</Text>
 
           {errorMessage ? (
-            <View style={styles.errorBanner}>
-              <Text style={styles.errorBannerText}>{errorMessage}</Text>
+            <View
+              testID="register-error-banner"
+              style={[
+                styles.errorBanner,
+                isAlreadyRegistered && {
+                  backgroundColor: '#FFFBEB',
+                  borderColor: '#FCD34D',
+                },
+              ]}
+            >
+              <Text
+                style={[
+                  styles.errorBannerText,
+                  { fontWeight: '700', marginBottom: 2 },
+                  isAlreadyRegistered && { color: '#B45309' },
+                ]}
+              >
+                {isAlreadyRegistered ? '⚠️ Akun Sudah Terdaftar' : 'Pendaftaran Gagal'}
+              </Text>
+              <Text
+                style={[
+                  styles.errorBannerText,
+                  isAlreadyRegistered && { color: '#92400E', fontWeight: '500' },
+                ]}
+              >
+                {errorMessage}
+              </Text>
+              {isAlreadyRegistered ? (
+                <TouchableOpacity
+                  testID="btn-go-login-from-error"
+                  onPress={() => router.replace('/(auth)/login')}
+                  style={{
+                    marginTop: 8,
+                    alignSelf: 'flex-start',
+                    backgroundColor: '#059669',
+                    paddingHorizontal: 12,
+                    paddingVertical: 6,
+                    borderRadius: 8,
+                  }}
+                  activeOpacity={0.85}
+                >
+                  <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '700' }}>
+                    Masuk ke Akun Sekarang
+                  </Text>
+                </TouchableOpacity>
+              ) : null}
             </View>
           ) : null}
 
@@ -416,6 +471,61 @@ export default function RegisterScreen() {
           </View>
         </View>
       </ScrollView>
+
+      {/* Modal Alert: Akun Sudah Terdaftar (Tampil di Android, iOS & Web) */}
+      <Modal
+        visible={showAlreadyRegisteredModal}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowAlreadyRegisteredModal(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View testID="modal-account-exists" style={styles.modalCard}>
+            <View style={styles.modalIconCircle}>
+              <AlertCircle size={28} color={colors.warning} />
+            </View>
+            <Text style={styles.modalTitle}>Akun Sudah Terdaftar</Text>
+            <Text style={styles.modalDesc}>
+              Email <Text style={styles.modalEmailText}>{email.trim()}</Text> sudah terdaftar di Kumpulke. Silakan masuk ke akun Anda atau atur ulang kata sandi.
+            </Text>
+
+            <TouchableOpacity
+              testID="btn-modal-go-login"
+              style={styles.modalPrimaryBtn}
+              onPress={() => {
+                setShowAlreadyRegisteredModal(false);
+                router.replace('/(auth)/login');
+              }}
+              activeOpacity={0.85}
+            >
+              <Text style={styles.modalPrimaryBtnText}>Masuk Sekarang</Text>
+            </TouchableOpacity>
+
+            <View style={styles.modalSecondaryRow}>
+              <TouchableOpacity
+                testID="btn-modal-forgot-password"
+                style={styles.modalGhostBtn}
+                onPress={() => {
+                  setShowAlreadyRegisteredModal(false);
+                  router.push('/(auth)/forgot-password');
+                }}
+                activeOpacity={0.75}
+              >
+                <Text style={styles.modalForgotText}>Lupa Kata Sandi?</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                testID="btn-modal-close"
+                style={styles.modalGhostBtn}
+                onPress={() => setShowAlreadyRegisteredModal(false)}
+                activeOpacity={0.75}
+              >
+                <Text style={styles.modalCloseText}>Tutup</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </KeyboardAvoidingView>
   );
 }
@@ -603,6 +713,87 @@ const createStyles = (COLORS: ThemeColors) =>
       fontSize: 13,
       fontWeight: '700',
       color: COLORS.primary,
+    },
+    modalOverlay: {
+      flex: 1,
+      backgroundColor: 'rgba(15, 23, 42, 0.55)',
+      justifyContent: 'center',
+      alignItems: 'center',
+      padding: 24,
+    },
+    modalCard: {
+      width: '100%',
+      maxWidth: 360,
+      backgroundColor: COLORS.card,
+      borderRadius: 20,
+      padding: 24,
+      alignItems: 'center',
+      borderWidth: 1,
+      borderColor: COLORS.cardBorder,
+    },
+    modalIconCircle: {
+      width: 56,
+      height: 56,
+      borderRadius: 28,
+      backgroundColor: COLORS.warningBg,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginBottom: 14,
+    },
+    modalTitle: {
+      fontSize: 18,
+      fontWeight: '800',
+      color: COLORS.textPrimary,
+      textAlign: 'center',
+    },
+    modalDesc: {
+      fontSize: 13,
+      color: COLORS.textSecondary,
+      textAlign: 'center',
+      lineHeight: 20,
+      marginTop: 8,
+      marginBottom: 20,
+    },
+    modalEmailText: {
+      fontWeight: '700',
+      color: COLORS.textPrimary,
+    },
+    modalPrimaryBtn: {
+      width: '100%',
+      backgroundColor: COLORS.primary,
+      height: 46,
+      borderRadius: 12,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    modalPrimaryBtnText: {
+      color: '#FFFFFF',
+      fontSize: 14,
+      fontWeight: '700',
+    },
+    modalSecondaryRow: {
+      flexDirection: 'row',
+      width: '100%',
+      justifyContent: 'space-between',
+      marginTop: 12,
+      gap: 10,
+    },
+    modalGhostBtn: {
+      flex: 1,
+      paddingVertical: 10,
+      borderRadius: 10,
+      backgroundColor: COLORS.inputBg,
+      alignItems: 'center',
+    },
+    modalForgotText: {
+      fontSize: 12,
+      fontWeight: '700',
+      color: COLORS.primary,
+    },
+    modalCloseText: {
+      fontSize: 12,
+      fontWeight: '700',
+      color: COLORS.textSecondary,
     },
   });
 

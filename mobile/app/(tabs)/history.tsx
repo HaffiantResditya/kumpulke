@@ -70,6 +70,7 @@ export default function HistoryScreen() {
         <View style={styles.searchWrapper}>
           <Search size={18} color={colors.textSecondary} style={{ marginRight: 8 }} />
           <TextInput
+            testID="input-history-search"
             style={styles.searchInput}
             placeholder="Cari catatan tabungan atau topik..."
             placeholderTextColor={colors.textMuted}

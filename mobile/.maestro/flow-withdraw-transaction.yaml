@@ -1,0 +1,33 @@
+appId: com.ti23a2.Kumpulke
+---
+# Flow 4: Tarik Dana Tabungan dari Target Aktif
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "card-goal-0"
+    timeout: 10000
+- tapOn:
+    id: "card-goal-0"
+- extendedWaitUntil:
+    visible:
+      id: "btn-open-withdraw"
+    timeout: 10000
+- tapOn:
+    id: "btn-open-withdraw"
+- assertVisible: "Tarik Tabungan"
+- tapOn:
+    id: "input-saving-amount"
+- eraseText: 12
+- inputText: "100000"
+- hideKeyboard
+- tapOn:
+    id: "input-saving-note"
+- inputText: "Keperluan mendadak"
+- hideKeyboard
+- tapOn:
+    id: "btn-submit-saving"
+- extendedWaitUntil:
+    visible: "Keperluan mendadak"
+    timeout: 10000
+- assertVisible: "- Rp 100.000"
+
