@@ -16,7 +16,7 @@ appId: com.ti23a2.Kumpulke
 - tapOn:
     id: "chip-category-gadget"
 
-# Pilih Tanggal Target Pencapaian (+3 Bln dari hari ini)
+# Pilih Tanggal Target Pencapaian (+6 Bln dari hari ini agar terlihat berubah dari default +3 Bln)
 - scrollUntilVisible:
     element:
       id: "btn-pick-target-date"
@@ -26,7 +26,7 @@ appId: com.ti23a2.Kumpulke
 - extendedWaitUntil:
     visible: "Pilih Tanggal Target"
     timeout: 5000
-- tapOn: "+3 Bln"
+- tapOn: "+6 Bln"
 
 - scrollUntilVisible:
     element:
