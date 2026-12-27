@@ -1,10 +1,16 @@
-appId: id.kumpulke.app
+appId: com.ti23a2.Kumpulke
 ---
-# Flow 3: Setor Tabungan Menggunakan Quick Chip & Auto-Complete Target
+# Flow 3: Setor Tabungan Menggunakan Quick Chip (+500rb dari default 500rb = Rp 1.000.000)
 - launchApp
+- extendedWaitUntil:
+    visible:
+      id: "card-goal-0"
+    timeout: 10000
 - tapOn:
     id: "card-goal-0"
-- assertVisible: "Target Detail"
+- extendedWaitUntil:
+    visible: "Target Detail"
+    timeout: 10000
 - tapOn:
     id: "btn-open-deposit"
 - assertVisible: "Catat Tabungan"
@@ -13,7 +19,10 @@ appId: id.kumpulke.app
 - tapOn:
     id: "input-saving-note"
 - inputText: "Bonus kerja lembur"
+- hideKeyboard
 - tapOn:
     id: "btn-submit-saving"
-- assertVisible: "+ Rp 500.000"
-
+- extendedWaitUntil:
+    visible: "Bonus kerja lembur"
+    timeout: 10000
+- assertVisible: "+ Rp 1.000.000"

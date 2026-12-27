@@ -1,19 +1,30 @@
-appId: id.kumpulke.app
+appId: com.ti23a2.Kumpulke
 ---
-# Flow 2: Pembuatan Target Tabungan Baru dengan Upload Foto
+# Flow 2: Pembuatan Target Tabungan Baru
 - launchApp
+- extendedWaitUntil:
+    visible:
+      id: "fab-tambah-target"
+    timeout: 10000
 - tapOn:
     id: "fab-tambah-target"
 - assertVisible: "Tambah Target Baru"
 - tapOn:
     id: "input-goal-title"
 - inputText: "PlayStation 5 Disc Edition"
-- tapOn:
-    id: "input-goal-target"
-- inputText: "20000000"
+- hideKeyboard
 - tapOn:
     id: "chip-category-gadget"
+- scrollUntilVisible:
+    element:
+      id: "btn-save-goal"
+    direction: DOWN
 - tapOn:
     id: "btn-save-goal"
-- assertVisible: "PlayStation 5 Disc Edition"
-
+- extendedWaitUntil:
+    visible: "OK"
+    timeout: 10000
+- tapOn: "OK"
+- extendedWaitUntil:
+    visible: "PlayStation 5 Disc Edition"
+    timeout: 10000

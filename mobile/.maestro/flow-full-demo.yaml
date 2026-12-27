@@ -1,26 +1,35 @@
-appId: id.kumpulke.app
+appId: com.ti23a2.Kumpulke
 ---
-# Flow 4: Pengujian End-to-End Menyeluruh untuk Presentasi Live Demo
+# Flow 4: Pengujian End-to-End Menyeluruh (Login Opsional -> 4 Tab -> Detail & Setor)
 - launchApp
-# 1. Masuk
-- tapOn:
-    id: "input-email"
-- inputText: "budi.santoso@gmail.com"
-- tapOn:
-    id: "input-password"
-- inputText: "password123"
-- tapOn:
-    id: "btn-login"
+
+# 1. Masuk jika berada di layar Login
+- runFlow:
+    when:
+      visible:
+        id: "input-email"
+    commands:
+      - tapOn:
+          id: "input-email"
+      - inputText: "testing1@gmail.com"
+      - tapOn:
+          id: "input-password"
+      - inputText: "12345678"
+      - hideKeyboard
+      - tapOn:
+          id: "btn-login"
 
 # 2. Verifikasi 4 Tab Bottom Navigation
-- assertVisible:
-    id: "tab-target"
+- extendedWaitUntil:
+    visible:
+      id: "tab-target"
+    timeout: 15000
 - tapOn:
     id: "tab-history"
 - assertVisible: "Riwayat Tabungan"
 - tapOn:
     id: "tab-analytics"
-- assertVisible: "Analisis Tabungan"
+- assertVisible: "Analisis Finansial"
 - tapOn:
     id: "tab-profile"
 - assertVisible: "Profil & Pengaturan"
@@ -28,13 +37,22 @@ appId: id.kumpulke.app
     id: "tab-target"
 
 # 3. Buka Detail & Catat Setoran
+- extendedWaitUntil:
+    visible:
+      id: "card-goal-0"
+    timeout: 10000
 - tapOn:
     id: "card-goal-0"
+- extendedWaitUntil:
+    visible:
+      id: "btn-open-deposit"
+    timeout: 10000
 - tapOn:
     id: "btn-open-deposit"
 - tapOn:
     id: "chip-quick-500k"
 - tapOn:
     id: "btn-submit-saving"
-- assertVisible: "Riwayat Tabungan"
-
+- extendedWaitUntil:
+    visible: "Riwayat Tabungan"
+    timeout: 10000

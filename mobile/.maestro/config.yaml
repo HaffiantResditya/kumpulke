@@ -1,0 +1,8 @@
+flows:
+  - flow-register-validation.yaml
+  - flow-auth.yaml
+  - flow-create-goal.yaml
+  - flow-saving-transaction.yaml
+  - flow-reminder-settings.yaml
+  - flow-full-demo.yaml
+
