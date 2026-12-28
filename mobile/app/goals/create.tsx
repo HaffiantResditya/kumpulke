@@ -39,7 +39,7 @@ export default function CreateGoalScreen() {
   const { addGoal } = useGoalStore();
 
   const [title, setTitle] = useState('');
-  const [nominalStr, setNominalStr] = useState('20000000');
+  const [nominalStr, setNominalStr] = useState('');
   const [category, setCategory] = useState<GoalCategory>('Gadget');
   const [targetDate, setTargetDate] = useState(getDefaultTargetDate);
   const [selectedImageUri, setSelectedImageUri] = useState<string | null>(null);
@@ -156,7 +156,7 @@ export default function CreateGoalScreen() {
             keyboardType="numeric"
             value={nominalStr ? formatRupiah(parsedAmount).replace('Rp ', '') : ''}
             onChangeText={setNominalStr}
-            placeholder="0"
+            placeholder="Contoh: 5.000.000"
             placeholderTextColor={colors.textMuted}
           />
         </View>
@@ -203,7 +203,9 @@ export default function CreateGoalScreen() {
           <View style={{ flex: 1 }}>
             <Text style={styles.recTitle}>Rekomendasi Tabungan Rutin</Text>
             <Text style={styles.recSubtitle}>
-              {!targetDate
+              {parsedAmount <= 0
+                ? 'Masukkan nominal target untuk melihat saran tabungan rutin Anda.'
+                : !targetDate
                 ? 'Target fleksibel tanpa tenggat. Anda bisa menabung secara bertahap sesuai kemampuan!'
                 : savingEstimate.monthlyRecommendation && savingEstimate.dailyRecommendation
                 ? `Dengan menyisihkan sekitar ${formatRupiah(savingEstimate.monthlyRecommendation)}/bulan (${formatRupiah(savingEstimate.dailyRecommendation)}/hari), target ini akan tercapai tepat waktu!`

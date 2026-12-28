@@ -14,6 +14,10 @@ appId: com.ti23a2.Kumpulke
 - inputText: "PlayStation 5 Disc Edition"
 - hideKeyboard
 - tapOn:
+    id: "input-goal-target"
+- inputText: "10000000"
+- hideKeyboard
+- tapOn:
     id: "chip-category-gadget"
 
 # Pilih Tanggal Target Pencapaian (+6 Bln dari hari ini agar terlihat berubah dari default +3 Bln)
