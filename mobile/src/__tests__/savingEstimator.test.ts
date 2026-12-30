@@ -61,5 +61,26 @@ describe('calculateSavingEstimate', () => {
     expect(result.isOverdue).toBe(false);
     expect(result.daysRemaining).toBeNull();
   });
+
+  it('tidak menandai overdue jika target berstatus dibatalkan (cancelled)', () => {
+    const past = new Date();
+    past.setDate(past.getDate() - 7);
+
+    const result = calculateSavingEstimate(5000000, 1000000, toLocalDateStr(past), 'cancelled');
+
+    expect(result.percentage).toBe(20);
+    expect(result.isOverdue).toBe(false);
+    expect(result.daysRemaining).toBeNull();
+    expect(result.dailyRecommendation).toBeNull();
+  });
+
+  it('menghitung daysRemaining = 0 tanpa overdue saat tenggat jatuh hari ini', () => {
+    const today = new Date();
+    const result = calculateSavingEstimate(2000000, 500000, toLocalDateStr(today), 'active');
+
+    expect(result.isOverdue).toBe(false);
+    expect(result.daysRemaining).toBe(0);
+    expect(result.dailyRecommendation).toBeNull();
+  });
 });
 
